@@ -1,0 +1,25 @@
+# Điểm cuối DNS-over-HTTPS (DoH) và DNS-over-TLS (DoT) phổ biến.
+# Nếu trình duyệt dùng các máy chủ này, truy vấn DNS sẽ đi vòng qua bộ lọc,
+# vì vậy agent chặn phân giải tên của chúng (mọi miền con cũng bị chặn).
+dns.google
+dns.google.com
+cloudflare-dns.com
+one.one.one.one
+dns.quad9.net
+dns9.quad9.net
+dns10.quad9.net
+dns11.quad9.net
+doh.opendns.com
+doh.familyshield.opendns.com
+dns.adguard.com
+dns.adguard-dns.com
+dns.nextdns.io
+doh.cleanbrowsing.org
+doh.dns.sb
+doh.mullvad.net
+dns.controld.com
+freedns.controld.com
+ordns.he.net
+doh.libredns.gr
+dns.twnic.tw
+doh.xfinity.com

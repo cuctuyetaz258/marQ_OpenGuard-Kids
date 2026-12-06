@@ -1,0 +1,81 @@
+﻿domain,group,expected_action,reason,actual_action,pass,detail
+facebook.com,social,block,Mạng xã hội - chặn mặc định 6-11 tuổi,block,True,rule=category; category=social
+www.facebook.com,social,block,Miền con của mạng xã hội,block,True,rule=category; category=social
+m.facebook.com,social,block,Miền con bản di động,block,True,rule=category; category=social
+instagram.com,social,block,Mạng xã hội,block,True,rule=category; category=social
+www.instagram.com,social,block,Miền con của mạng xã hội,block,True,rule=category; category=social
+tiktok.com,social,block,Mạng xã hội video ngắn,block,True,rule=category; category=social
+www.tiktok.com,social,block,Miền con của mạng xã hội,block,True,rule=category; category=social
+vt.tiktok.com,social,block,Miền con không có trong bảng - kiểm tra chặn theo hậu tố,block,True,rule=category; category=social
+x.com,social,block,Mạng xã hội,block,True,rule=category; category=social
+twitter.com,social,block,Mạng xã hội,block,True,rule=category; category=social
+discord.com,social,block,Trò chuyện với người lạ,block,True,rule=category; category=social
+reddit.com,social,block,Diễn đàn - mạng xã hội,block,True,rule=category; category=social
+snapchat.com,social,block,Mạng xã hội,block,True,rule=category; category=social
+threads.net,social,block,Mạng xã hội,block,True,rule=category; category=social
+roblox.com,games,block,Trò chơi trực tuyến,block,True,rule=category; category=games
+www.roblox.com,games,block,Miền con trò chơi,block,True,rule=category; category=games
+web.roblox.com,games,block,Miền con không có trong bảng,block,True,rule=category; category=games
+minecraft.net,games,block,Trò chơi,block,True,rule=category; category=games
+store.steampowered.com,games,block,Cửa hàng trò chơi,block,True,rule=category; category=games
+epicgames.com,games,block,Cửa hàng trò chơi,block,True,rule=category; category=games
+garena.vn,games,block,Trò chơi trực tuyến,block,True,rule=category; category=games
+poki.com,games,block,Trò chơi trên trình duyệt,block,True,rule=category; category=games
+y8.com,games,block,Trò chơi trên trình duyệt,block,True,rule=category; category=games
+friv.com,games,block,Trò chơi trên trình duyệt,block,True,rule=category; category=games
+miniclip.com,games,block,Trò chơi trên trình duyệt,block,True,rule=category; category=games
+crazygames.com,games,block,Trò chơi trên trình duyệt,block,True,rule=category; category=games
+dns.google,doh,block,Điểm cuối DoH của Google,block,True,rule=doh; category=uncategorized
+cloudflare-dns.com,doh,block,Điểm cuối DoH của Cloudflare,block,True,rule=doh; category=uncategorized
+mozilla.cloudflare-dns.com,doh,block,DoH mặc định của Firefox,block,True,rule=doh; category=uncategorized
+chrome.cloudflare-dns.com,doh,block,DoH dùng bởi Chrome,block,True,rule=doh; category=uncategorized
+dns.quad9.net,doh,block,Điểm cuối DoH Quad9,block,True,rule=doh; category=uncategorized
+doh.opendns.com,doh,block,Điểm cuối DoH OpenDNS,block,True,rule=doh; category=uncategorized
+dns.adguard-dns.com,doh,block,Điểm cuối DoH AdGuard,block,True,rule=doh; category=uncategorized
+dns.nextdns.io,doh,block,Điểm cuối DoH NextDNS,block,True,rule=doh; category=uncategorized
+khongphuhop-01.ogk.test,simulated,block,Miền mô phỏng nội dung không phù hợp,block,True,rule=category; category=adult
+www.khongphuhop-02.ogk.test,simulated,block,Miền con của miền mô phỏng,block,True,rule=category; category=adult
+a.b.khongphuhop-03.ogk.test,simulated,block,Miền con nhiều cấp,block,True,rule=category; category=adult
+khongphuhop-04.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-05.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-06.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-07.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-08.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-09.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+khongphuhop-10.ogk.test,simulated,block,Miền mô phỏng,block,True,rule=category; category=adult
+cobac-mophong-01.ogk.test,simulated,block,Mô phỏng cờ bạc,block,True,rule=category; category=adult
+cdn.cobac-mophong-02.ogk.test,simulated,block,Miền con mô phỏng cờ bạc,block,True,rule=category; category=adult
+bao-luc-mophong-01.ogk.test,simulated,block,Mô phỏng bạo lực,block,True,rule=category; category=adult
+lua-dao-mophong-01.ogk.test,simulated,block,Mô phỏng lừa đảo,block,True,rule=category; category=adult
+chat-nguoi-la-mophong.ogk.test,simulated,block,Mô phỏng chat với người lạ,block,True,rule=category; category=adult
+blocked-sim.example,simulated,block,Miền mô phỏng dưới đuôi .example,block,True,rule=category; category=adult
+hcmus.edu.vn,education,allow,Trường ĐH KHTN,allow,True,rule=exempt; category=education
+vnu.edu.vn,education,allow,ĐHQG Hà Nội,allow,True,rule=exempt; category=education
+moet.gov.vn,education,allow,Bộ Giáo dục và Đào tạo,allow,True,rule=exempt; category=education
+olm.vn,education,allow,Học trực tuyến,allow,True,rule=default; category=education
+hocmai.vn,education,allow,Học trực tuyến,allow,True,rule=default; category=education
+vietjack.com,education,allow,Lời giải bài tập,allow,True,rule=default; category=education
+loigiaihay.com,education,allow,Lời giải bài tập,allow,True,rule=default; category=education
+violympic.vn,education,allow,Thi toán trực tuyến,allow,True,rule=default; category=education
+ioe.vn,education,allow,Thi tiếng Anh trực tuyến,allow,True,rule=default; category=education
+k12online.vn,education,allow,Hệ thống quản lý trường học,allow,True,rule=default; category=education
+khanacademy.org,education,allow,Học trực tuyến miễn phí,allow,True,rule=default; category=education
+vi.wikipedia.org,education,allow,Bách khoa toàn thư,allow,True,rule=default; category=education
+duolingo.com,education,allow,Học ngoại ngữ,allow,True,rule=default; category=education
+scratch.mit.edu,education,allow,Lập trình cho trẻ em,allow,True,rule=default; category=education
+code.org,education,allow,Lập trình cho trẻ em,allow,True,rule=default; category=education
+coursera.org,education,allow,Học trực tuyến,allow,True,rule=default; category=education
+quizlet.com,education,allow,Thẻ học,allow,True,rule=default; category=education
+dictionary.cambridge.org,education,allow,Từ điển,allow,True,rule=default; category=education
+geogebra.org,education,allow,Toán học,allow,True,rule=default; category=education
+nasa.gov,education,allow,Khoa học vũ trụ,allow,True,rule=default; category=education
+www.google.com,safesearch,safesearch,Ép Google SafeSearch,safesearch,True,rule=safesearch; category=uncategorized
+google.com.vn,safesearch,safesearch,Ép Google SafeSearch bản Việt Nam,safesearch,True,rule=safesearch; category=uncategorized
+www.bing.com,safesearch,safesearch,Ép Bing SafeSearch nghiêm ngặt,safesearch,True,rule=safesearch; category=uncategorized
+www.youtube.com,safesearch,safesearch,Ép YouTube Restricted Mode,safesearch,True,rule=safesearch; category=entertainment
+duckduckgo.com,safesearch,safesearch,Ép DuckDuckGo Safe Search,safesearch,True,rule=safesearch; category=uncategorized
+tongdai111.vn,exempt,allow,Tổng đài quốc gia bảo vệ trẻ em 111,allow,True,rule=exempt; category=uncategorized
+chinhphu.vn,exempt,allow,Cổng thông tin Chính phủ,allow,True,rule=exempt; category=uncategorized
+moh.gov.vn,exempt,allow,Bộ Y tế,allow,True,rule=exempt; category=uncategorized
+smas.edu.vn,exempt,allow,Cổng thông tin trường học,allow,True,rule=exempt; category=education
+www.msftconnecttest.com,exempt,allow,Kiểm tra kết nối của Windows,allow,True,rule=exempt; category=uncategorized
