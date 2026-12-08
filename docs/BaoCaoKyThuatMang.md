@@ -41,9 +41,9 @@
                7c. Ghi sự kiện F3: {type: "domain_query", subject: "hcmus.edu.vn", ...}
 ```
 
-### 1.2. Minh họa bắt gói tin và hướng dẫn chụp Wireshark
+### 1.2. Minh họa bắt gói tin
 
-Để lấy ảnh chụp Wireshark đưa vào bản PDF nộp cuối kỳ, chạy proxy ở cổng `53`, mở **Wireshark** chọn giao diện **Adapter for loopback traffic capture (`\Device\NPF_Loopback`)** với bộ lọc hiển thị `dns`, sau đó chạy 3 lệnh:
+Bản bắt gói thật được thực hiện bằng `tshark` (bộ dòng lệnh của Wireshark) trên giao diện **Adapter for loopback traffic capture (`\Device\NPF_Loopback`)**, bộ lọc bắt `udp port 53`, trong lúc chạy `python -m agent.filters` và 3 lệnh:
 
 ```powershell
 nslookup www.tiktok.com 127.0.0.1
@@ -51,10 +51,20 @@ nslookup www.google.com 127.0.0.1
 nslookup hcmus.edu.vn 127.0.0.1
 ```
 
-Kết quả quan sát thực tế trên máy thử (khớp với gói tin Wireshark):
+- Bằng chứng chính: `tests/evidence/m1_wireshark_real.pcap` (18 gói, mở bằng Wireshark với bộ lọc `dns`) và ảnh chụp `tests/evidence/m1_wireshark.png`.
+- Bản mô phỏng đối chiếu: `tests/evidence/m1_dns_flow.pcap` do `tests/network/capture_m1_trace.py` tạo ra. Bản này ghi ở tầng ứng dụng với upstream giả lập nên chỉ dùng để giải thích đường đi, không dùng làm bằng chứng bắt gói.
+
+Kết quả quan sát trong `m1_wireshark_real.pcap`:
 
 | Lệnh kiểm chứng | Gói Query (`127.0.0.1 → 127.0.0.1:53`) | Gói Response (`127.0.0.1:53 → 127.0.0.1`) |
 | --- | --- | --- |
+| `nslookup www.tiktok.com 127.0.0.1` | `A www.tiktok.com` và `AAAA www.tiktok.com` | `A 0.0.0.0` và `AAAA ::` — trả lời tại chỗ, không có gói ra Internet |
+| `nslookup www.google.com 127.0.0.1` | `A www.google.com` và `AAAA www.google.com` | `CNAME forcesafesearch.google.com` kèm `A 216.239.38.120` hoặc `AAAA 2001:4860:4802:32::78` |
+| `nslookup hcmus.edu.vn 127.0.0.1` | `A hcmus.edu.vn` và `AAAA hcmus.edu.vn` | `A 123.21.32.1` (chuyển tiếp upstream); câu `AAAA` trả rỗng vì miền không có IPv6 |
+
+Ghi chú: mỗi lệnh `nslookup` còn gửi thêm một truy vấn `PTR 1.0.0.127.in-addr.arpa` để tìm tên máy chủ `127.0.0.1`. Proxy trả NXDOMAIN nên `nslookup` in `Server: UnKnown`. Đây là hành vi bình thường của công cụ, không phải lỗi của bộ lọc.
+
+--- | --- | --- |
 | `nslookup www.tiktok.com 127.0.0.1` | Standard query `A www.tiktok.com` & `AAAA www.tiktok.com` | `A 0.0.0.0` (TTL 10s), `AAAA ::` (TTL 10s) — không có gói ra Internet |
 | `Resolve-DnsName www.google.com -Server 127.0.0.1 -DnsOnly -Type A` | Standard query `A www.google.com` | `CNAME forcesafesearch.google.com` + `A 216.239.38.120` (TTL 300s) |
 | `nslookup hcmus.edu.vn 127.0.0.1` | Standard query `A hcmus.edu.vn` | Chuyển tiếp upstream → `A 123.21.32.1` |
