@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giải thích Code: OpenGuard Kids — Bộ lọc (agent/filters)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263349;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --pink: #f472b6;
+      --code-bg: #0b1120;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow: hidden;
+    }
+
+    body.scroll-mode {
+      overflow-y: auto;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 54px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-2); border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+
+    .slide-counter {
+      font-size: 13px;
+      color: var(--muted);
+      min-width: 68px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 54px; left: 0; right: 0;
+      height: 3px;
+      background: var(--surface);
+      z-index: 99;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+      width: 10%;
+    }
+
+    /* Slide container */
+    .deck {
+      margin-top: 57px;
+      height: calc(100vh - 57px);
+      position: relative;
+    }
+
+    body.scroll-mode .deck {
+      height: auto;
+      padding: 20px 0 60px;
+    }
+
+    .slide {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      padding: 28px 40px 44px;
+      max-width: 1220px;
+      margin: 0 auto;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .slide.active { display: block; }
+
+    body.scroll-mode .slide {
+      display: block;
+      height: auto;
+      margin-bottom: 36px;
+      background: rgba(30, 41, 59, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Typography */
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 36px;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #fff, #bae6fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      color: #f8fafc;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 22px;
+      max-width: 900px;
+    }
+
+    /* Layout helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .split-60-40 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4, .split-60-40 { grid-template-columns: 1fr; }
+      .slide { padding: 20px 18px 40px; }
+      h1 { font-size: 26px; }
+      h2 { font-size: 22px; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .card.highlight {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), rgba(30, 41, 59, 0.95));
+    }
+
+    .card.why {
+      border-left: 4px solid var(--amber);
+      background: rgba(251, 191, 36, 0.07);
+    }
+
+    .card.green {
+      border-left: 4px solid var(--green);
+      background: rgba(52, 211, 153, 0.07);
+    }
+
+    .card.red {
+      border-left: 4px solid var(--red);
+      background: rgba(248, 113, 113, 0.07);
+    }
+
+    .card.purple {
+      border-left: 4px solid var(--accent-2);
+      background: rgba(129, 140, 248, 0.08);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .tag-blue { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .tag-green { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .tag-amber { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
+    .tag-red { background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
+    .tag-purple { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }
+
+    code {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      background: var(--code-bg);
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-top: 8px;
+    }
+
+    ul, ol { padding-left: 20px; }
+    li { margin-bottom: 6px; color: #cbd5e1; }
+    li strong { color: #f8fafc; }
+    p { color: #cbd5e1; margin-bottom: 8px; }
+    p:last-child { margin-bottom: 0; }
+
+    /* Flow diagrams */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .flow-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .flow-box small {
+      display: block;
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-top: 3px;
+    }
+
+    .arrow {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    /* Funnel steps */
+    .funnel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .funnel-step {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .step-num {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    td { color: #cbd5e1; }
+
+    /* Scenario tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Architecture layers */
+    .layer {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: var(--surface);
+    }
+
+    .layer-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .file-pill {
+      display: inline-block;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .file-pill strong { color: #7dd3fc; font-family: "Cascadia Code", Consolas, monospace; }
+    .file-pill span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Print friendly */
+    @media print {
+      body { background: #fff; color: #111; overflow: visible !important; }
+      .topbar, .progress-track { display: none !important; }
+      .deck { margin-top: 0; height: auto; }
+      .slide { display: block !important; page-break-after: always; color: #111; }
+      .card, .layer, .funnel-step, pre { background: #f8fafc !important; color: #111 !important; border-color: #cbd5e1 !important; }
+      h1, h2, h3, strong { color: #0f172a !important; -webkit-text-fill-color: #0f172a !important; }
+      p, li, td { color: #334155 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">OpenGuard Kids</span>
+      <span>Giải thích code <code>agent/filters/</code> (Phần TV2)</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="modeBtn" title="Chuyển giữa chế độ Slide và Cuộn đọc hết">Chế độ cuộn</button>
+      <button class="btn" id="prevBtn">← Trước</button>
+      <span class="slide-counter" id="counter">1 / 10</span>
+      <button class="btn" id="nextBtn">Tiếp →</button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <!-- SLIDE DECK -->
+  <main class="deck" id="deck">
+
+    <!-- ==================== SLIDE 1 ==================== -->
+    <section class="slide active">
+      <span class="eyebrow">Slide 01 · Bức tranh toàn cảnh</span>
+      <h1>OpenGuard Kids là gì &amp; <code>agent/filters/</code> làm nhiệm vụ gì?</h1>
+      <p class="subtitle">
+        Giải thích cho người chưa biết gì về dự án: hãy hình dung đây là một hệ thống quản lý việc dùng máy tính Windows của trẻ em (6–11 tuổi) một cách <strong>an toàn và minh bạch</strong>.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="tag tag-purple">TV3 · Trung tâm chỉ huy</span>
+          <h3>Server &amp; Dashboard phụ huynh</h3>
+          <p>Bố mẹ mở web trên điện thoại để đặt luật: <em>"Chặn Mạng xã hội, chặn Roblox, cho dùng 2 tiếng/ngày"</em>. Server đóng gói luật này thành file JSON và gửi xuống máy tính của bé.</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-green">TV1 · Quản gia trên máy bé</span>
+          <h3>Windows Service &amp; Tray</h3>
+          <p>Chạy ngầm trên Windows của bé: đếm giờ dùng máy, đồng bộ luật từ Server về, và <strong>hiện thông báo dễ hiểu</strong> ở góc màn hình mỗi khi có thứ gì bị chặn.</p>
+        </div>
+        <div class="card highlight">
+          <span class="tag tag-blue">TV2 · Thư mục này (agent/filters)</span>
+          <h3>Chú bảo vệ 2 cổng</h3>
+          <p>Nhận luật từ TV1 rồi trực tiếp <strong>gác 2 cổng</strong>:
+            <br>1️⃣ <strong>Cổng Mạng (DNS Proxy)</strong>: kiểm tra từng tên miền bé truy cập.
+            <br>2️⃣ <strong>Cổng Ứng dụng (App Control)</strong>: kiểm tra từng phần mềm bé mở lên.
+          </p>
+        </div>
+      </div>
+
+      <div class="card why mt-20">
+        <h3>💡 3 nguyên tắc vàng của dự án mà code trong <code>agent/filters/</code> luôn tuân theo</h3>
+        <div class="grid-3 mt-12">
+          <div>
+            <strong>NT4 — Minh bạch, không lén lút</strong>
+            <p>Khi chặn phải nói rõ <em>tại sao chặn</em> và <em>ai đặt luật</em> ("Mẹ" hay "Mặc định an toàn"), không được giả vờ "mất mạng".</p>
+          </div>
+          <div>
+            <strong>NT2 — Tối thiểu dữ liệu</strong>
+            <p>Chỉ ghi nhận tên miền cấp hai (vd: <code>tiktok.com</code>), tuyệt đối không lưu URL chi tiết, nội dung tìm kiếm hay tiêu đề cửa sổ.</p>
+          </div>
+          <div>
+            <strong>NT6 — An toàn là số 1</strong>
+            <p>Các trang trường học (<code>.edu.vn</code>), tổng đài bảo vệ trẻ em <code>tongdai111.vn</code>, cứu hộ và tiến trình lõi Windows <strong>không bao giờ bị chặn</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 02 · Bản đồ thư mục</span>
+      <h1>8 file Python + 5 file dữ liệu được tổ chức thế nào?</h1>
+      <p class="subtitle">
+        Code được chia thành <strong>3 tầng rõ ràng</strong> (đọc từ dưới lên trên giống như xây nhà). Tách tầng giúp từng phần cực kỳ gọn gàng, dễ sửa và dễ test mà không cần bật mạng thật.
+      </p>
+
+      <div class="layer" style="border-color: rgba(56, 189, 248, 0.5);">
+        <div class="layer-title" style="color: var(--accent);">
+          <span>Tầng 3 · Thực thi trên máy thật (Đụng tới Mạng &amp; Windows)</span>
+          <span class="tag tag-blue">Chạy nền liên tục</span>
+        </div>
+        <div class="grid-3">
+          <div class="file-pill">
+            <strong>dns_message.py</strong>
+            <span>Phiên dịch gói tin DNS nhị phân (đọc câu hỏi &amp; đóng gói câu trả lời theo chuẩn RFC 1035).</span>
+          </div>
+          <div class="file-pill">
+            <strong>dns_proxy.py</strong>
+            <span>Trạm gác DNS tại <code>127.0.0.1:53</code>. Nhận câu hỏi từ Windows, hỏi Bộ não rồi trả lời.</span>
+          </div>
+          <div class="file-pill">
+            <strong>app_control.py</strong>
+            <span>Quét tiến trình Windows mỗi 1 giây, tính dấu vân tay SHA-256 và đóng app bị cấm.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="border-color: rgba(129, 140, 248, 0.5);">
+        <div class="layer-title" style="color: var(--accent-2);">
+          <span>Tầng 2 · "Bộ não" ra quyết định (Thuần logic, KHÔNG đụng tới mạng)</span>
+          <span class="tag tag-purple">Ra quyết định</span>
+        </div>
+        <div class="file-pill" style="display: block;">
+          <strong>domain_filter.py</strong>
+          <span>Nhận vào 1 tên miền (vd: <code>m.tiktok.com</code>) + Chính sách hiện tại → Trả về 1 trong 4 quyết định: <code>ALLOW</code> (cho qua), <code>BLOCK</code> (chặn), <code>SAFESEARCH</code> (ép tìm kiếm an toàn), hoặc <code>NXDOMAIN</code> (báo không tồn tại).</span>
+        </div>
+      </div>
+
+      <div class="layer" style="border-color: rgba(52, 211, 153, 0.45);">
+        <div class="layer-title" style="color: var(--green);">
+          <span>Tầng 1 · Nền móng (Tiện ích, Dữ liệu, Luật chơi &amp; Thông báo)</span>
+          <span class="tag tag-green">Chuẩn bị nguyên liệu</span>
+        </div>
+        <div class="grid-4">
+          <div class="file-pill">
+            <strong>domains.py</strong>
+            <span>Chuẩn hóa tên miền, cắt hậu tố để chặn cả miền con, rút gọn tên miền.</span>
+          </div>
+          <div class="file-pill">
+            <strong>categories.py + data/</strong>
+            <span>Nạp 4 file dữ liệu (phân loại 6 nhóm, miễn chặn, DoH, SafeSearch).</span>
+          </div>
+          <div class="file-pill">
+            <strong>policy.py</strong>
+            <span>Đọc file luật JSON của phụ huynh &amp; luật mặc định cho trẻ 6–11 tuổi.</span>
+          </div>
+          <div class="file-pill">
+            <strong>notices.py</strong>
+            <span>Tạo câu giải thích cho bé (TV1), sự kiện 7 trường (TV3) &amp; chống spam.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 03 · Tầng 1 · Tiện ích tên miền</span>
+      <h2><code>domains.py</code> — Nghệ thuật xử lý tên miền</h2>
+      <p class="subtitle">
+        Trước khi so sánh hay chặn bất kỳ trang web nào, mọi tên miền đều phải đi qua "máy sơ chế" này.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Chặn gốc thì phải chặn hết ngọn: <code>suffixes()</code></h3>
+          <p>Nếu bố mẹ chặn <code>tiktok.com</code> mà code chỉ so sánh bằng (<code>==</code>), bé vào <code>m.tiktok.com</code> hay <code>www.tiktok.com</code> sẽ lọt lưới ngay!</p>
+          <p class="mt-12"><strong>Cách làm thông minh:</strong> Cắt tên miền thành danh sách hậu tố từ <em>cụ thể nhất → chung nhất</em>:</p>
+          <pre>m.video.tiktok.com
+  → ["m.video.tiktok.com", "video.tiktok.com", "tiktok.com", "com"]</pre>
+          <p class="mt-12">Hàm <code>match_suffix()</code> và <code>in_suffix_set()</code> duyệt danh sách này từ trái sang phải: <strong>hậu tố nào khớp trước (dài nhất, cụ thể nhất) sẽ thắng</strong>.</p>
+        </div>
+
+        <div class="card">
+          <h3>2. Bảo vệ quyền riêng tư: <code>registrable_domain()</code></h3>
+          <p>Khi báo cáo lên server (TV3), theo nguyên tắc tối thiểu dữ liệu (NT2), ta chỉ lưu <strong>tên miền cấp hai</strong>, không lưu chi tiết miền con:</p>
+          <pre>m.video.tiktok.com   → "tiktok.com"
+portal.hcmus.edu.vn  → "hcmus.edu.vn"</pre>
+          <div class="card why mt-12">
+            <h3>🤔 Tại sao cần <code>MULTI_PART_SUFFIXES</code>?</h3>
+            <p>Bình thường chỉ cần lấy 2 phần cuối (<code>tiktok.com</code>). Nhưng với đuôi 2 cấp như <code>.edu.vn</code>, <code>.gov.vn</code>, <code>.co.uk</code>, nếu lấy 2 phần cuối thì ra <code>edu.vn</code> mất tiêu tên trường! Nhờ bảng này, code biết phải lấy <strong>3 phần cuối</strong> (<code>hcmus.edu.vn</code>).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card green mt-16">
+        <h3>🧹 Hàm <code>normalize(domain)</code> làm sạch đầu vào thế nào?</h3>
+        <p>Người dùng hoặc gói tin DNS có thể chứa chữ HOA, khoảng trắng, dấu chấm cuối (FQDN như <code>Google.COM.</code>) hoặc dấu sao đại diện (<code>*.tiktok.com</code>). Hàm <code>normalize()</code> đưa tất cả về chuẩn chữ thường sạch sẽ: <code>"google.com"</code>, <code>"tiktok.com"</code> trước khi xử lý.</p>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 04 · Tầng 1 · Kho dữ liệu</span>
+      <h2><code>categories.py</code> &amp; thư mục <code>data/</code></h2>
+      <p class="subtitle">
+        Nạp 4 tệp dữ liệu văn bản thường vào bộ nhớ thành đối tượng <code>CategoryDB</code> để tra cứu siêu nhanh.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📂 4 tệp dữ liệu trong <code>agent/filters/data/</code></h3>
+          <table>
+            <thead>
+              <tr><th>Tên tệp</th><th>Chứa cái gì?</th><th>Ví dụ thực tế</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>categories.csv</code></td>
+                <td>~200+ tên miền chia vào <strong>6 nhóm</strong> (Giáo dục, Giải trí, Mạng xã hội, Trò chơi, Không phù hợp, Chưa phân loại)</td>
+                <td><code>hcmus.edu.vn → education</code><br><code>tiktok.com → social</code></td>
+              </tr>
+              <tr>
+                <td><code>exempt_domains.txt</code></td>
+                <td>Miễn chặn <strong>vĩnh viễn</strong> (phụ huynh cũng không thể chặn)</td>
+                <td><code>edu.vn</code>, <code>tongdai111.vn</code>, <code>gov.vn</code>, <code>msftconnecttest.com</code></td>
+              </tr>
+              <tr>
+                <td><code>doh_endpoints.txt</code></td>
+                <td>Các máy chủ DNS mã hóa (DoH/DoT) cần chặn để chống né lọc</td>
+                <td><code>dns.google</code>, <code>cloudflare-dns.com</code></td>
+              </tr>
+              <tr>
+                <td><code>safesearch.csv</code></td>
+                <td>Ánh xạ trang tìm kiếm/YouTube sang bản an toàn (khớp <strong>chính xác</strong>, không khớp miền con)</td>
+                <td><code>www.google.com → forcesafesearch.google.com</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>🤔 Tại sao lại thiết kế như vậy?</h3>
+          <div class="card why">
+            <strong>1. Tách dữ liệu ra file <code>.csv</code> / <code>.txt</code></strong>
+            <p>Phụ huynh và giảng viên có thể mở lên đọc trực tiếp để kiểm chứng sự minh bạch, thêm bớt tên miền mà không cần sửa code Python.</p>
+          </div>
+          <div class="card purple mt-12">
+            <strong>2. Dùng Singleton <code>default_db()</code></strong>
+            <p>Mỗi giây trình duyệt hỏi hàng chục truy vấn DNS. <code>default_db()</code> chỉ đọc ổ cứng <strong>đúng 1 lần duy nhất</strong> rồi giữ trong RAM để tra cứu tốn chưa tới 1 micro-giây.</p>
+          </div>
+          <div class="card red mt-12">
+            <strong>3. Bí mật "Chim hoàng yến" (<code>DOH_CANARY_DOMAINS</code>)</strong>
+            <p>Firefox trước khi bật DNS mã hóa (DoH) sẽ hỏi thăm tên miền <code>use-application-dns.net</code>. Nếu ta trả về <code>NXDOMAIN</code> ("không tồn tại"), Firefox tự hiểu <em>"mạng này có bộ lọc trẻ em"</em> và <strong>tự động tắt DoH</strong>!</p>
+          </div>
+          <div class="card green mt-12">
+            <strong>4. Tại sao <code>safesearch.csv</code> chỉ khớp chính xác?</strong>
+            <p>Để ép <code>www.google.com</code> vào SafeSearch nhưng <strong>không làm hỏng</strong> <code>mail.google.com</code> hay <code>docs.google.com</code>!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 05 · Tầng 1 · Luật chơi &amp; Minh bạch</span>
+      <h2><code>policy.py</code> &amp; <code>notices.py</code> — Luật của bố mẹ &amp; Cách nói chuyện với bé</h2>
+      <p class="subtitle">
+        Hai file này là "cầu nối giao tiếp" giữa bộ lọc (TV2) với giao diện của bé (TV1) và máy chủ phụ huynh (TV3).
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="tag tag-blue">policy.py</span>
+          <h3>Chính sách <code>FilterPolicy</code></h3>
+          <p>Nhận JSON từ TV1 qua <code>FilterPolicy.from_dict()</code>. Nếu máy mới cài chưa ghép với bố mẹ, tự dùng <code>default_policy()</code> cho trẻ 6–11 tuổi:</p>
+          <ul>
+            <li>✅ <strong>Mở mặc định:</strong> Giáo dục, Giải trí (kèm SafeSearch), Chưa phân loại (tránh chặn nhầm bài học).</li>
+            <li>🚫 <strong>Chặn mặc định:</strong> Mạng xã hội (yêu cầu 13+), Trò chơi, Không phù hợp lứa tuổi.</li>
+          </ul>
+          <div class="card why mt-12">
+            <strong>Các chi tiết bảo vệ cực tinh tế:</strong>
+            <ul>
+              <li><code>actions["adult"] = BLOCK</code> được <strong>khóa cứng</strong> — dù file JSON có sửa thành allow, nhóm người lớn vẫn bị chặn.</li>
+              <li><code>server_host</code>: Tên miền server của chính OpenGuard Kids — luôn được miễn chặn để agent không tự cắt đứt liên lạc với bố mẹ!</li>
+              <li><strong>Bỏ qua trường lạ:</strong> TV3 thêm trường mới vào JSON cũng không làm crash bộ lọc của TV2.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag tag-green">notices.py</span>
+          <h3>Thông báo cho bé, Sự kiện F3 &amp; Chống Spam</h3>
+          <ul>
+            <li><strong><code>BlockNotice</code> (gửi cho TV1):</strong> Chứa câu giải thích thân thiện cho học sinh cấp 1 + <code>rule_owner</code> (ai đặt luật) + cờ <code>can_report=True</code> để hiện nút <em>"Em nghĩ trang này bị chặn nhầm"</em>.</li>
+            <li><strong><code>make_event()</code> (gửi cho TV3):</strong> Ép cứng <strong>đúng 7 trường</strong> theo chuẩn F3 (<code>ts, device_id, child_id, type, subject, duration_sec, policy_id</code>) — bảo đảm quyền riêng tư NT2.</li>
+            <li><strong>Callback <code>NoticeSink</code> / <code>EventSink</code>:</strong> Bộ lọc không cần biết TV1 vẽ giao diện kiểu gì hay TV3 lưu database kiểu gì — chỉ việc gọi hàm callback được truyền vào!</li>
+          </ul>
+          <div class="card purple mt-12">
+            <strong>🛡️ Lớp <code>Throttle</code> chống spam thông minh:</strong>
+            <p>Trình duyệt có thể hỏi <code>tiktok.com</code> 20 lần/phút. <code>Throttle</code> gom lại chỉ báo 1 lần trong khung thời gian (30s / 60s / 300s). Đặc biệt, nó dùng <code>time.monotonic</code> (đồng hồ đơn điệu) nên <strong>dù bé lùi giờ đồng hồ Windows cũng không làm hỏng bộ đếm</strong>!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 06 · Tầng 2 · Bộ não quyết định</span>
+      <h2><code>domain_filter.py</code> — Phễu xét duyệt 7 bước</h2>
+      <p class="subtitle">
+        Hàm <code>DomainFilter.decide(domain)</code> xét một tên miền theo thứ tự ưu tiên từ trên xuống dưới. <strong>Khớp bước nào thì chốt luôn quyết định ở bước đó!</strong>
+      </p>
+
+      <div class="split-60-40">
+        <div class="funnel">
+          <div class="funnel-step">
+            <div class="step-num">1</div>
+            <div><strong>Miễn chặn vĩnh viễn</strong> (<code>exempt_domains.txt</code> + <code>server_host</code>)<br><small style="color:var(--muted)">Trường học <code>.edu.vn</code>, tổng đài 111, cứu hộ, kiểm tra mạng Windows</small></div>
+            <span class="tag tag-green">ALLOW</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">2</div>
+            <div><strong>Phụ huynh cho phép riêng</strong> (<code>allowed_domains</code>)<br><small style="color:var(--muted)">VD: Bố mẹ mở riêng <code>chess.com</code> dù đang chặn nhóm Trò chơi (vẫn qua bước 6)</small></div>
+            <span class="tag tag-green">ALLOW*</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">3</div>
+            <div><strong>Phụ huynh chặn riêng</strong> (<code>blocked_domains</code>)<br><small style="color:var(--muted)">VD: Bố mẹ thêm đích danh <code>truyen-tranh-x.test</code> vào danh sách chặn</small></div>
+            <span class="tag tag-red">BLOCK</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">4</div>
+            <div><strong>Chống đi vòng DoH</strong> (nếu <code>block_doh=True</code>)<br><small style="color:var(--muted)">Canary Firefox → <code>NXDOMAIN</code> · Máy chủ DoH (<code>dns.google</code>...) → <code>BLOCK</code></small></div>
+            <span class="tag tag-red">NX / BLOCK</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">5</div>
+            <div><strong>Theo 6 nhóm nội dung</strong> (<code>category_actions</code>)<br><small style="color:var(--muted)">Tra trong <code>categories.csv</code> → nếu nhóm bị cấm (vd: Mạng xã hội) thì chặn</small></div>
+            <span class="tag tag-red">BLOCK</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">6</div>
+            <div><strong>Ép SafeSearch / Restricted Mode</strong> (nếu <code>safesearch=True</code>)<br><small style="color:var(--muted)">Khớp <code>safesearch.csv</code> (Google, Bing, YouTube) → chuyển sang tên miền an toàn</small></div>
+            <span class="tag tag-amber">SAFESEARCH</span>
+          </div>
+          <div class="funnel-step">
+            <div class="step-num">7</div>
+            <div><strong>Mọi tên miền còn lại</strong><br><small style="color:var(--muted)">Không vi phạm luật nào ở trên</small></div>
+            <span class="tag tag-green">ALLOW</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card why">
+            <h3>🤔 Tại sao thứ tự này lại quan trọng?</h3>
+            <ul>
+              <li><strong>Bước 1 đứng trên tất cả:</strong> Dù bố mẹ lỡ tay chặn nhầm <code>tongdai111.vn</code> hay <code>msftconnecttest.com</code>, hệ thống vẫn không chặn (đảm bảo an toàn NT6 và không làm Windows tưởng mất mạng).</li>
+              <li><strong>Bước 2 trước Bước 3 &amp; 5:</strong> Cho phép bố mẹ tạo "ngoại lệ" (chặn cả nhóm Trò chơi nhưng vẫn mở riêng <code>chess.com</code>).</li>
+              <li><strong>Bước 2 vẫn đi qua Bước 6:</strong> Dù bố mẹ cho phép <code>youtube.com</code>, chế độ Restricted Mode vẫn được giữ an toàn.</li>
+            </ul>
+          </div>
+
+          <div class="card purple mt-16">
+            <h3>⚡ 2 điểm cộng kiến trúc</h3>
+            <ul>
+              <li><strong>Không đụng tới mạng:</strong> Toàn bộ file chỉ xử lý chuỗi và dict → chạy unit test 1.000 tên miền trong vài mili-giây!</li>
+              <li><strong>Đổi luật an toàn đa luồng:</strong> <code>update_policy()</code> chỉ gán <code>self.policy = policy</code> — thao tác nguyên tử (atomic) trong Python nên các luồng DNS đang chạy song song không bị xung đột.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 07 · Tầng 3A · Ngôn ngữ gói tin DNS</span>
+      <h2><code>dns_message.py</code> — Đọc &amp; viết gói tin nhị phân (RFC 1035)</h2>
+      <p class="subtitle">
+        Máy tính không hỏi DNS bằng chữ tiếng Việt hay JSON mà bằng các <strong>chuỗi byte nhị phân</strong>. File này đóng vai trò "người phiên dịch" thuần Python (không cần cài thêm thư viện ngoài).
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📦 Cấu trúc 1 gói tin DNS gồm 5 phần</h3>
+          <pre>+---------------+ 12 byte: ID (ghép cặp hỏi-đáp), Cờ (QR, RD, RA, RCODE),
+|    Header     |          số lượng câu hỏi &amp; câu trả lời
++---------------+
+|   Question    | Câu hỏi: tên miền + loại bản ghi (A=IPv4, AAAA=IPv6...)
++---------------+
+|    Answer     | Câu trả lời: danh sách bản ghi tài nguyên (IP, CNAME, TTL)
++---------------+
+|   Authority   | (Thông tin máy chủ có thẩm quyền)
++---------------+
+|  Additional   | (Thông tin bổ sung)
++---------------+</pre>
+
+          <h3 class="mt-16">🔤 Cách DNS mã hóa tên miền</h3>
+          <p>DNS không dùng dấu chấm <code>.</code> mà đặt <strong>độ dài của từng nhãn</strong> ở phía trước và kết thúc bằng byte <code>0</code>:</p>
+          <pre>"www.example.com"  ──▶  [3]www [7]example [3]com [0]</pre>
+          <p class="mt-12">Hàm <code>encode_name()</code> thực hiện chiều mã hóa này (hỗ trợ cả tên miền tiếng Việt qua <code>idna</code>).</p>
+        </div>
+
+        <div class="card">
+          <h3>🗜️ Đọc con trỏ nén (Compression Pointer)</h3>
+          <p>Để tiết kiệm dung lượng gói tin, nếu một tên miền lặp lại trong phần Answer, DNS dùng <strong>2 byte bắt đầu bằng bit <code>11</code> (<code>0xC0</code>)</strong> làm "con trỏ" nhảy ngược về vị trí cũ để đọc tiếp.</p>
+          <div class="card why mt-12">
+            <strong>🛡️ Chống tấn công gói tin độc hại:</strong>
+            <p>Trong <code>read_name()</code>, code đếm số bước nhảy <code>hops</code>. Nếu <code>hops &gt; 20</code> (con trỏ trỏ vòng tròn vô hạn), nó lập tức ném lỗi <code>DNSError</code> để không bị treo CPU!</p>
+          </div>
+
+          <h3 class="mt-16">🛠️ Các hàm chính của file</h3>
+          <ul>
+            <li><strong>Đọc gói tin:</strong> <code>parse_header()</code>, <code>parse_question()</code>, <code>parse_answers()</code>.</li>
+            <li><strong>Tạo gói tin:</strong> <code>build_query()</code> (tạo câu hỏi đi hỏi upstream), <code>a_record()</code>, <code>aaaa_record()</code>, <code>cname_record()</code>, và <code>build_response()</code> (giữ nguyên <code>ID</code> &amp; phần <code>Question</code> để Windows nhận diện đúng câu trả lời của mình).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 08 · Tầng 3A · Trạm gác mạng</span>
+      <h2><code>dns_proxy.py</code> — Máy chủ DNS cục bộ tại <code>127.0.0.1:53</code></h2>
+      <p class="subtitle">
+        Đây là "trái tim" của bộ lọc website. Card mạng Windows được trỏ DNS về <code>127.0.0.1</code> để <strong>mọi truy vấn tên miền đều đi qua đây</strong>.
+      </p>
+
+      <div class="flow-row">
+        <div class="flow-box">Trình duyệt<small>Gõ tiktok.com</small></div>
+        <span class="arrow">→</span>
+        <div class="flow-box">Windows<small>Hỏi 127.0.0.1:53</small></div>
+        <span class="arrow">→</span>
+        <div class="flow-box" style="border-color: var(--accent);"><code>DNSProxy.handle()</code><small>Đọc tên miền → Hỏi <code>DomainFilter</code></small></div>
+        <span class="arrow">→</span>
+        <div class="flow-box" style="border-color: var(--green);">4 nhánh xử lý<small>ALLOW / BLOCK / SAFE / NX</small></div>
+      </div>
+
+      <div class="grid-2 mt-12">
+        <div class="card">
+          <h3>🔀 4 nhánh trả lời của <code>DNSProxy</code></h3>
+          <ul>
+            <li><span class="tag tag-green">ALLOW</span> <code>forward()</code> gửi nguyên gói tin lên DNS thật (DNS nhà mạng lưu trong <code>upstream_dns.txt</code>, dự phòng <code>1.1.1.1</code> / <code>8.8.8.8</code>) rồi trả kết quả về. Nếu 1 server lỗi, tự đẩy xuống cuối danh sách để lần sau hỏi server khỏe trước.</li>
+            <li><span class="tag tag-red">BLOCK</span> Tự bịa câu trả lời địa chỉ rỗng: <code>0.0.0.0</code> (IPv4) hoặc <code>::</code> (IPv6) với <code>TTL = 10 giây</code>. Trình duyệt báo lỗi <strong>ngay lập tức</strong> (không quay vòng chờ timeout), và khi bố mẹ mở chặn thì chỉ tối đa 10 giây là vào lại được!</li>
+            <li><span class="tag tag-amber">SAFESEARCH</span> Tự đi hỏi IP thật của <code>forcesafesearch.google.com</code> rồi trả về gói tin gồm bản ghi <code>CNAME</code> + <code>A/AAAA</code>. Đồng thời <strong>trả rỗng cho truy vấn HTTPS/SVCB</strong> để trình duyệt không lấy lén IP bản thường!</li>
+            <li><span class="tag tag-purple">NXDOMAIN</span> Trả mã "không tồn tại" (dùng cho canary DoH của Firefox).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>🤔 Những chi tiết kỹ thuật rất đáng giá</h3>
+          <ul>
+            <li><strong>Chạy song song cả UDP và TCP:</strong> Phần lớn DNS dùng UDP (nhanh), nhưng gói tin lớn hoặc khi bị cắt cụt sẽ chuyển sang TCP → proxy mở cả 2 luồng nền <code>_UDPServer</code> &amp; <code>_TCPServer</code>.</li>
+            <li><strong><code>allow_reuse_address = False</code>:</strong> Trên Windows, nếu bật <code>True</code>, tiến trình khác có thể cướp cổng 53. Tắt đi để giữ cổng độc quyền!</li>
+            <li><strong>Chống tự hỏi chính mình:</strong> <code>load_upstreams()</code> tự động loại bỏ <code>127.*</code> và <code>::1</code> khỏi danh sách upstream để tránh vòng lặp vô hạn.</li>
+            <li><strong>3 bộ <code>Throttle</code> trong <code>_report()</code>:</strong> Báo cho bé tối đa 1 lần/30s, ghi sự kiện chặn 1 lần/60s, ghi sự kiện truy cập thường 1 lần/5 phút. Bỏ qua các tên miền nội bộ (<code>.local</code>, <code>.arpa</code>) và <strong>không hiện popup làm phiền bé khi chặn DoH ngầm</strong>.</li>
+            <li><strong>An toàn giao diện:</strong> Mọi lỗi trong callback báo cáo đều được <code>try/except</code> bắt lại — lỗi UI không bao giờ được làm sập mạng DNS!</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 09 · Tầng 3B · Trạm gác ứng dụng</span>
+      <h2><code>app_control.py</code> — Kiểm soát ứng dụng chống đổi tên</h2>
+      <p class="subtitle">
+        Không chỉ chặn web, bộ lọc còn canh chừng các phần mềm cài trên máy tính (như game <code>robloxplayerbeta.exe</code>) mỗi 1 giây một lần.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔍 Vì sao cần cả Tên tiến trình VÀ mã băm SHA-256?</h3>
+          <p>Nếu chỉ chặn theo tên <code>game.exe</code>, bé chỉ cần đổi tên file thành <code>baitap.exe</code> là vượt rào thành công!</p>
+          <p class="mt-12"><strong>Giải pháp:</strong> <strong>SHA-256</strong> giống như <em>"dấu vân tay"</em> của nội dung file <code>.exe</code>. Đổi tên file không làm đổi dấu vân tay → <code>AppMatcher</code> vẫn bắt được, đóng ứng dụng và giải thích rõ: <em>"Tệp baitap.exe thực chất là Roblox đã được đổi tên."</em></p>
+
+          <h3 class="mt-16">🔄 Thứ tự xét trong <code>AppMatcher.match()</code></h3>
+          <ol>
+            <li>Tiến trình lõi Windows được bảo vệ? → <strong>Bỏ qua</strong></li>
+            <li>SHA-256 nằm trong <code>allowed_apps</code>? → <strong>Cho phép</strong></li>
+            <li>SHA-256 nằm trong <code>blocked_apps</code>? → <strong>CHẶN (bắt cả đổi tên!)</strong></li>
+            <li>Tên nằm trong <code>allowed_apps</code>? → <strong>Cho phép</strong></li>
+            <li>Tên nằm trong <code>blocked_apps</code>? → <strong>CHẶN</strong></li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>⚙️ 4 kỹ thuật tối ưu &amp; an toàn trong <code>app_control.py</code></h3>
+          <div class="card green">
+            <strong>1. <code>HashCache</code> + đọc từng khối 1 MB</strong>
+            <p>Không băm lại file mỗi giây gây nóng máy! Code lưu cache theo khóa <code>(đường_dẫn, kích_thước, thời_điểm_sửa)</code>. File không đổi thì lấy ngay kết quả trong RAM.</p>
+          </div>
+          <div class="card red mt-12">
+            <strong>2. Bảo vệ tiến trình lõi Windows (<code>is_protected</code>)</strong>
+            <p>Không bao giờ đóng <code>explorer.exe</code>, <code>lsass.exe</code>, <code>winlogon.exe</code>... (tránh treo máy). <strong>Mẹo hay:</strong> Chỉ bảo vệ nếu file thực sự nằm trong <code>C:\Windows\</code> — bé đổi tên game thành <code>explorer.exe</code> ở Desktop vẫn bị chặn như thường!</p>
+          </div>
+          <div class="card purple mt-12">
+            <strong>3. Nhớ tiến trình đã kiểm tra (<code>_seen</code>)</strong>
+            <p>Lưu cặp <code>(pid, create_time)</code> của các tiến trình đang chạy để vòng quét sau bỏ qua. Khi phụ huynh cập nhật luật mới (<code>update_policy</code>), xóa <code>_seen</code> để quét lại toàn bộ ứng dụng đang mở!</p>
+          </div>
+          <div class="card why mt-12">
+            <strong>4. Đóng lịch sự trước, ép tắt sau (<code>_terminate</code>)</strong>
+            <p>Gọi <code>proc.terminate()</code> và chờ 3 giây cho app tự lưu/đóng gọn; nếu lì lợm không tắt mới gọi <code>proc.kill()</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10 ==================== -->
+    <section class="slide">
+      <span class="eyebrow">Slide 10 · Thực chiến End-to-End</span>
+      <h2>Xem toàn bộ hệ thống phối hợp trong 3 tình huống thật</h2>
+      <p class="subtitle">
+        Bấm chọn từng kịch bản bên dưới để theo dõi luồng chạy từ đầu đến cuối, kèm lệnh chạy thử ngay trên máy.
+      </p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="s1">🎬 Kịch bản 1: Bé mở m.tiktok.com</button>
+        <button class="tab-btn" data-tab="s2">🔎 Kịch bản 2: Bé tìm kiếm trên Google</button>
+        <button class="tab-btn" data-tab="s3">🎮 Kịch bản 3: Bé đổi tên game Roblox</button>
+      </div>
+
+      <div class="tab-panel active card" id="s1">
+        <h3>Kịch bản 1: Bé gõ <code>m.tiktok.com</code> trên trình duyệt</h3>
+        <ol class="mt-12">
+          <li><strong><code>dns_proxy.py</code></strong> nhận gói UDP tại <code>127.0.0.1:53</code>, gọi <code>dns_message.parse_question()</code> lấy ra tên miền <code>"m.tiktok.com"</code>.</li>
+          <li><strong><code>domain_filter.py</code></strong> chuẩn hóa tên miền (<code>domains.normalize</code>) và rút gọn chủ thể báo cáo thành <code>"tiktok.com"</code> (<code>registrable_domain</code>).</li>
+          <li><strong><code>categories.py</code></strong> cắt hậu tố <code>["m.tiktok.com", "tiktok.com", "com"]</code> → khớp <code>"tiktok.com"</code> thuộc nhóm <code>social</code> (Mạng xã hội).</li>
+          <li>Qua phễu 7 bước: không miễn chặn, bố mẹ không mở riêng → tới <strong>Bước 5</strong> thấy <code>social = block</code> → quyết định <code>BLOCK</code>.</li>
+          <li><strong><code>dns_proxy.py</code></strong> trả ngay IP <code>0.0.0.0</code> (TTL 10s) về trình duyệt.</li>
+          <li><strong><code>notices.py</code></strong> kiểm tra <code>Throttle</code> rồi gửi <code>BlockNotice</code> (<em>"Trang tiktok.com thuộc nhóm Mạng xã hội..."</em>) cho giao diện TV1 hiện cho bé, đồng thời gửi sự kiện 7 trường <code>blocked_domain</code> về server TV3.</li>
+        </ol>
+      </div>
+
+      <div class="tab-panel card" id="s2">
+        <h3>Kịch bản 2: Bé mở <code>www.google.com</code> để tra bài tập</h3>
+        <ol class="mt-12">
+          <li><strong><code>dns_proxy.py</code></strong> nhận câu hỏi loại <code>A</code> cho <code>www.google.com</code>.</li>
+          <li><strong><code>domain_filter.py</code></strong> đi qua các bước 1–5 (không bị chặn), tới <strong>Bước 6</strong> thấy <code>policy.safesearch = True</code> và <code>safesearch.csv</code> khớp chính xác <code>www.google.com → forcesafesearch.google.com</code> → trả quyết định <code>SAFESEARCH</code>.</li>
+          <li><strong><code>dns_proxy.py</code></strong> (hàm <code>_safesearch_answer</code>) tự đóng gói câu hỏi mới bằng <code>dns_message.build_query()</code> gửi lên DNS thật để lấy IP của <code>forcesafesearch.google.com</code>.</li>
+          <li>Proxy trả về cho trình duyệt: bản ghi <code>CNAME</code> + IP thật của SafeSearch. Nếu trình duyệt hỏi thêm bản ghi <code>HTTPS/SVCB</code>, proxy trả rỗng để tránh né SafeSearch.</li>
+          <li>Kết quả: Bé vẫn dùng Google bình thường nhưng mọi kết quả tìm kiếm không phù hợp đã bị Google tự lọc sạch!</li>
+        </ol>
+      </div>
+
+      <div class="tab-panel card" id="s3">
+        <h3>Kịch bản 3: Bố mẹ chặn Roblox, bé copy và đổi tên thành <code>baitap.exe</code></h3>
+        <ol class="mt-12">
+          <li>Trong vòng 1 giây, <code>AppController.scan_once()</code> phát hiện tiến trình mới <code>baitap.exe</code> chưa có trong <code>_seen</code>.</li>
+          <li><code>HashCache.sha256()</code> đọc file theo từng khối 1 MB để tính dấu vân tay SHA-256 (và lưu cache).</li>
+          <li><code>AppMatcher.match()</code> kiểm tra: không phải tiến trình lõi trong <code>C:\Windows\</code> → tra bảng <code>blocked_by_hash</code> → <strong>khớp đúng mã SHA-256 của Roblox!</strong> Đánh dấu <code>renamed = True</code>.</li>
+          <li><code>_terminate()</code> đóng tiến trình (chờ 3 giây rồi <code>kill()</code> nếu chưa tắt).</li>
+          <li><code>_report()</code> gửi sự kiện <code>blocked_app</code> cho TV3 và <code>BlockNotice</code> cho TV1: <em>"Ứng dụng Roblox chưa được phép dùng... Tệp baitap.exe thực chất là Roblox đã được đổi tên."</em></li>
+        </ol>
+      </div>
+
+      <div class="grid-2 mt-16">
+        <div class="card highlight">
+          <h3>🚀 Cách chạy thử độc lập (không cần quyền Admin)</h3>
+          <pre># 1. Chạy thử DNS proxy ở cổng 5353
+python -m agent.filters.dns_proxy --port 5353
+
+# 2. Mở terminal khác để hỏi thử tên miền
+nslookup -port=5353 tiktok.com 127.0.0.1
+nslookup -port=5353 www.google.com 127.0.0.1
+
+# 3. Lấy mã SHA-256 hoặc chạy thử chặn app (chế độ dry-run)
+python -m agent.filters.app_control --hash "C:\Windows\System32\notepad.exe"
+python -m agent.filters.app_control --policy agent/filters/data/sample_policy.json --dry-run</pre>
+        </div>
+        <div class="card green">
+          <h3>🔌 Cách TV1 gắn vào Windows Service</h3>
+          <pre>proxy = DNSProxy(policy, notice_sink=tray.show_block,
+                 event_sink=cache.enqueue_event)
+apps  = AppController(policy, notice_sink=tray.show_block,
+                      event_sink=cache.enqueue_event)
+proxy.start(); apps.start()
+
+# Khi nhận luật mới từ Server TV3:
+proxy.update_policy(new_policy)
+apps.update_policy(new_policy)</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const modeBtn = document.getElementById('modeBtn');
+
+    let current = 0;
+    let scrollMode = false;
+
+    function updateSlide(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+      prevBtn.style.opacity = current === 0 ? 0.45 : 1;
+      nextBtn.style.opacity = current === slides.length - 1 ? 0.45 : 1;
+      if (!scrollMode) slides[current].scrollTop = 0;
+    }
+
+    prevBtn.addEventListener('click', () => updateSlide(current - 1));
+    nextBtn.addEventListener('click', () => updateSlide(current + 1));
+
+    modeBtn.addEventListener('click', () => {
+      scrollMode = !scrollMode;
+      document.body.classList.toggle('scroll-mode', scrollMode);
+      modeBtn.classList.toggle('active', scrollMode);
+      modeBtn.textContent = scrollMode ? 'Chế độ Slide' : 'Chế độ cuộn';
+      prevBtn.style.display = scrollMode ? 'none' : 'inline-block';
+      nextBtn.style.display = scrollMode ? 'none' : 'inline-block';
+      counter.style.display = scrollMode ? 'none' : 'inline-block';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (scrollMode) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        updateSlide(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        updateSlide(current - 1);
+      } else if (e.key === 'Home') {
+        updateSlide(0);
+      } else if (e.key === 'End') {
+        updateSlide(slides.length - 1);
+      }
+    });
+
+    // Scenario tabs on Slide 10
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    updateSlide(0);
+  </script>
+</body>
+</html>

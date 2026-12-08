@@ -1,0 +1,25 @@
+{
+  "policy_id": "pol-demo-001",
+  "version": 3,
+  "child_id": "child-an",
+  "set_by": "Mẹ",
+  "age_profile": "6-11",
+  "server_host": "ogk-server.local",
+  "category_actions": {
+    "education": "allow",
+    "entertainment": "allow",
+    "social": "block",
+    "games": "block",
+    "adult": "block",
+    "uncategorized": "allow"
+  },
+  "blocked_domains": ["truyen-tranh-mophong.ogk.test"],
+  "allowed_domains": ["chess.com"],
+  "safesearch": true,
+  "block_doh": true,
+  "blocked_apps": [
+    {"name": "notepad.exe", "sha256": "", "label": "Notepad (ứng dụng thử nghiệm)"},
+    {"name": "robloxplayerbeta.exe", "sha256": "", "label": "Trò chơi Roblox"}
+  ],
+  "allowed_apps": []
+}

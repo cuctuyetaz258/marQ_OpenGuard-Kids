@@ -1,0 +1,17 @@
+domain,target
+# Cưỡng chế SafeSearch bằng bản ghi DNS (CNAME).
+# Chỉ khớp ĐÚNG tên miền (không áp dụng cho miền con khác như mail.google.com).
+google.com,forcesafesearch.google.com
+www.google.com,forcesafesearch.google.com
+google.com.vn,forcesafesearch.google.com
+www.google.com.vn,forcesafesearch.google.com
+bing.com,strict.bing.com
+www.bing.com,strict.bing.com
+duckduckgo.com,safe.duckduckgo.com
+www.duckduckgo.com,safe.duckduckgo.com
+youtube.com,restrict.youtube.com
+www.youtube.com,restrict.youtube.com
+m.youtube.com,restrict.youtube.com
+youtubei.googleapis.com,restrict.youtube.com
+youtube.googleapis.com,restrict.youtube.com
+www.youtube-nocookie.com,restrict.youtube.com

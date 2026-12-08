@@ -1,0 +1,20 @@
+# Danh sách MIỄN CHẶN VĨNH VIỄN (nguyên tắc NT6 — an toàn có ưu tiên tuyệt đối).
+# Mỗi dòng là một tên miền; mọi miền con cũng được miễn chặn.
+# Phụ huynh KHÔNG thể ghi đè danh sách này từ dashboard.
+
+# --- Cổng thông tin trường học và cơ quan giáo dục ---
+edu.vn
+moet.gov.vn
+
+# --- Tổng đài quốc gia bảo vệ trẻ em 111 ---
+tongdai111.vn
+
+# --- Cơ quan nhà nước, cứu hộ, y tế khẩn cấp ---
+gov.vn
+chinhphu.vn
+baochinhphu.vn
+
+# --- Kiểm tra kết nối Internet của Windows ---
+# Nếu chặn, Windows tưởng mất mạng và báo "No Internet".
+msftconnecttest.com
+msftncsi.com
