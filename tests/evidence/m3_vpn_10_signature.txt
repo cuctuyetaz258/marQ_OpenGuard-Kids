@@ -1,0 +1,43 @@
+﻿=== M3: nhan dien ung dung VPN bang CHU KY SO Authenticode (2026-12-18 11:13:18 +07:00) ===
+
+===== PHAN 1. Bang doi chieu chu ky so (Windows doc / bo loc doc) =====
+Tep                  | Get-AuthenticodeSignature (Status, CN) | Bo loc doc (valid, publisher)        | ProductName            |   ms doc | Neu doi ten thanh hoc_toan.exe -> khop (how)
+python.exe           | Valid (Authenticode), 'Python Software Foundation' | valid=True, 'Python Software Foundation' | 'Python'               |     45.0 | khong chan
+charmap.exe          | Valid (Catalog), 'Microsoft Windows' | None (khong co chu ky nhung)         | 'Microsoft├é┬« Windows├é┬« Operating System' |      1.8 | khong chan
+Cloudflare WARP.exe  | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | 'Cloudflare One Client' |     10.5 | original_name
+warp-cli.exe         | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | 'warp-cli'             |     38.0 | signature
+warp-dex.exe         | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | ''                     |     37.5 | khong chan
+warp-diag.exe        | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | 'warp-diag'            |     42.8 | signature
+warp-svc.exe         | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | 'warp-svc'             |    111.7 | signature
+warp-updater.exe     | Valid (Authenticode), 'Cloudflare, Inc.' | valid=True, 'Cloudflare, Inc.'       | 'warp-updater'         |     31.2 | signature
+Trung binh thoi gian doc chu ky (signer_info, ca WinVerifyTrust): 39.8 ms/tep tren 8 tep
+Ghi chu cot cuoi: mo phong goi AppMatcher.match voi ten 'hoc_toan.exe' + ten goc/chu ky/ProductName THAT cua tep (khong chay tep).
+
+===== PHAN 2. Ban sao giao dien WARP doi ten hoc_toan.exe, chinh sach MAC DINH =====
+Ban sao: warp_copy\hoc_toan.exe -> bo loc doc: SignerInfo(valid=True, publisher='Cloudflare, Inc.') | ten goc: cloudflare warp.exe
+Doi chung (chua bat kiem soat): hoc_toan.exe con chay sau 6 giay? True
+Mo hoc_toan.exe PID=5504 luc 11:13:36 -> BI DONG sau 2.1 giay  (ky vong: BI DONG)
+Dong log bo kiem soat lien quan hoc_toan.exe:
+  log> [CHẶN] app: cloudflare warp.exe | Ứng dụng | Ứng dụng “Ứng dụng VPN Cloudflare WARP” chưa được phép dùng trên máy này nên đã được đóng lại. Tệp “hoc_toan.exe” thực chất là “Ứng dụng VPN Cloudflare WARP” đã được đổi tên. | Người đặt luật: Quy định an toàn của OpenGuard Kids
+  log> [app_control] đã đóng hoc_toan.exe (PID 5504), cách khớp: original_name
+=> Cach khop (how) cua hoc_toan.exe: original_name
+Cac dong [CHAN] khac trong log (vd tien trinh WARP that dang chay):
+  log> [CHẶN] app: cloudflare warp.exe | Ứng dụng | Ứng dụng “Ứng dụng VPN Cloudflare WARP” chưa được phép dùng trên máy này nên đã được đóng lại. Tệp “hoc_toan.exe” thực chất là “Ứng dụng VPN Cloudflare WARP” đã được đổi tên. | Người đặt luật: Quy định an toàn của OpenGuard Kids
+  (da chup DUNG cua so bo kiem soat: m3_vpn_10a_signature_renamed_warp.png, 1680x1127 px, cua so o tren cung luc chup? True)
+
+===== PHAN 3. Ung dung co chu ky hop le KHONG thuoc danh sach: ban sao python.exe doi ten may_tinh_bo_tui.exe =====
+Ban sao: py_copy\may_tinh_bo_tui.exe -> bo loc doc: SignerInfo(valid=True, publisher='Python Software Foundation') | ProductName: Python
+Mo may_tinh_bo_tui.exe PID=23760 luc 11:13:43 (tu thoat sau 8 giay neu khong bi dong)
+Tien trinh ket thuc sau 8.4 giay, ma thoat = 0  (ky vong: ~8 giay, ma 0 = KHONG bi dong)
+Dong log bo kiem soat lien quan may_tinh_bo_tui.exe:
+  (khong co dong nao khop 'may_tinh_bo_tui' trong log bo kiem soat)
+=> Bo kiem soat KHONG chan may_tinh_bo_tui.exe
+  (da chup DUNG cua so bo kiem soat: m3_vpn_10b_signature_no_false_block.png, 1680x1127 px, cua so o tren cung luc chup? True)
+
+Toan bo log bo kiem soat (Tee-Object):
+  log> Đang giám sát ứng dụng (0 luật của phụ huynh, 13 luật hệ thống chặn VPN, 2 luật chữ ký số). Nhấn Ctrl+C để dừng.
+  log> [SỰ KIỆN] {'ts': '2026-12-18T04:13:38+00:00', 'device_id': None, 'child_id': None, 'type': 'blocked_app', 'subject': 'cloudflare warp.exe', 'duration_sec': 0, 'policy_id': 'default-6-11'}
+  log> [CHẶN] app: cloudflare warp.exe | Ứng dụng | Ứng dụng “Ứng dụng VPN Cloudflare WARP” chưa được phép dùng trên máy này nên đã được đóng lại. Tệp “hoc_toan.exe” thực chất là “Ứng dụng VPN Cloudflare WARP” đã được đổi tên. | Người đặt luật: Quy định an toàn của OpenGuard Kids
+  log> [app_control] đã đóng hoc_toan.exe (PID 5504), cách khớp: original_name
+
+Don dep: python agent.filters con chay = 0; C:\Users\Man\AppData\Local\Temp\ogk_sig_test ton tai? False

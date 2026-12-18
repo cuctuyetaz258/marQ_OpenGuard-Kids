@@ -1,0 +1,38 @@
+﻿=== A3.2 AP CHINH SACH REGISTRY TAT DOH TRINH DUYET ===
+Thoi gian: 2026-12-16 20:30:04 +07:00
+
+1) Noi dung upstream_dns.txt TRUOC khi chay lai dns_enable.ps1 -DisableBrowserDoH:
+116.97.90.124
+116.97.90.127
+
+2) Chay lenh: powershell -ExecutionPolicy Bypass -File agent\scripts\dns_enable.ps1 -DisableBrowserDoH
+DNS gốc đã lưu: 1.1.1.1, 8.8.8.8
+Card 'Wi-Fi': DNS -> 127.0.0.1
+Đã đặt chính sách tắt DNS-over-HTTPS cho Chrome, Edge, Firefox (mở lại trình duyệt để áp dụng).
+Xong. Kiểm tra: nslookup tiktok.com  (kỳ vọng 0.0.0.0)
+
+3) Kiem tra cac khoa Registry da duoc tao:
+--- HKLM:\SOFTWARE\Policies\Google\Chrome ---
+DnsOverHttpsMode : off
+--- HKLM:\SOFTWARE\Policies\Microsoft\Edge ---
+DnsOverHttpsMode : off
+--- HKLM:\SOFTWARE\Policies\Mozilla\Firefox\DNSOverHTTPS ---
+Enabled : 0
+Locked  : 1
+
+4) Noi dung upstream_dns.txt SAU khi chay lai dns_enable.ps1 -DisableBrowserDoH (kiem tra ghi de):
+1.1.1.1
+8.8.8.8
+
+5) Noi dung dns_backup.json (ban sao luu goc):
+{
+    "ifIndex":  7,
+    "name":  "Wi-Fi",
+    "v4":  [
+               "116.97.90.124",
+               "116.97.90.127"
+           ],
+    "v6":  [
+
+           ]
+}

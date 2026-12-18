@@ -1,0 +1,5 @@
+=== BUOC 2: CHAY dns_disable.ps1 (2026-12-16 20:58:21 +07:00) ===
+System.Object[]
+ExitCode: 0
+
+[Chú thích: Output mảng con từ toán tử & powershell.exe bị ép chuỗi thành 'System.Object[]' khi nối mảng; ExitCode = 0 và kết quả khôi phục chi tiết từng trường IPv4/IPv6, Firewall, Registry được xác nhận đầy đủ trong m3_fix_06_restored_state.txt.]

@@ -1,0 +1,26 @@
+﻿=== TRANG THAI MANG TRUOC KHI CAI CLOUDFLARE WARP (2026-12-16 19:49:05 +07:00) ===
+
+--- 1. Get-NetAdapter ---
+ifIndex Name                         InterfaceDescription                     Status       MacAddress       
+------- ----                         --------------------                     ------       ----------       
+     10 Bluetooth Network Connection Bluetooth Device (Personal Area Network) Disconnected 3C-58-C2-D1-E6-5A
+      7 Wi-Fi                        Intel(R) Wi-Fi 6 AX201 160MHz            Up           3C-58-C2-D1-E6-56
+
+--- 2. Get-DnsClientServerAddress ---
+InterfaceIndex InterfaceAlias               AddressFamily ServerAddresses                                       
+-------------- --------------               ------------- ---------------                                       
+            13 Local Area Connection* 1                 2 {}                                                    
+            13 Local Area Connection* 1                23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+            11 Local Area Connection* 2                 2 {}                                                    
+            11 Local Area Connection* 2                23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+             7 Wi-Fi                                    2 {127.0.0.1}                                           
+             7 Wi-Fi                                   23 {::1}                                                 
+            10 Bluetooth Network Connection             2 {}                                                    
+            10 Bluetooth Network Connection            23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+             1 Loopback Pseudo-Interface 1              2 {}                                                    
+             1 Loopback Pseudo-Interface 1             23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+
+--- 3. Get-NetFirewallRule -Group OpenGuardKids ---
+Name                                   DisplayName                      Enabled Direction Action
+----                                   -----------                      ------- --------- ------
+{d43d047c-d450-4c44-b24a-8c41572dd0ce} OGK - chan DNS thu cong IPv4 UDP    True  Outbound  Block

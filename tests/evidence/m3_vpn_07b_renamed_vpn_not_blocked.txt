@@ -1,0 +1,4 @@
+﻿=== M3 dong 4: ung dung VPN doi ten (2026-12-17 16:21:16 +07:00) ===
+Tep thu: C:\Users\Man\AppData\Local\Temp\ogk_vpn_test\abc.exe (cung noi dung voi protonvpn.exe, chi doi ten). Bo kiem soat van dang chay voi chinh sach mac dinh.
+Mo abc.exe PID=30532 luc 16:21:16
+Sau 4 giay: abc.exe con chay? True  (ky vong: True = KHONG bi chan, vi luat VPN chi khop theo ten)

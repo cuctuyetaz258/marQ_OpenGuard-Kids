@@ -1,0 +1,78 @@
+﻿=== M3 dong 4: thu lai voi Cloudflare WARP that (2026-12-17 16:25:53 +07:00) ===
+warp-cli: C:\Program Files\Cloudflare\Cloudflare WARP\warp-cli.exe
+Phien ban: warp-cli 2026.9.4083.0
+Build date: 2026-12-01 5:56:07.0 +00:00:00
+Dich vu Windows cua WARP:
+   CloudflareWARP [Cloudflare One Client] trang thai=Running kieu khoi dong=Automatic
+   cau hinh tu khoi dong lai khi loi: [SC] QueryServiceConfig2 SUCCESS SERVICE_NAME: CloudflareWARP RESET_PERIOD (in seconds) : 86400 REBOOT_MESSAGE : COMMAND_LINE : FAILURE_ACTIONS : RESTART -- Delay = 0 milliseconds. RESTART -- Delay = 1000 milliseconds. RESTART -- Delay = 5000 milliseconds. 
+   CloudflareWARPUpdater [Cloudflare One Client Updater] trang thai=Stopped kieu khoi dong=Manual
+   cau hinh tu khoi dong lai khi loi: [SC] QueryServiceConfig2 SUCCESS SERVICE_NAME: CloudflareWARPUpdater RESET_PERIOD (in seconds) : 0 REBOOT_MESSAGE : COMMAND_LINE : 
+   WarpJITSvc [Warp JIT Service] trang thai=Stopped kieu khoi dong=Manual
+   cau hinh tu khoi dong lai khi loi: [SC] QueryServiceConfig2 SUCCESS SERVICE_NAME: WarpJITSvc RESET_PERIOD (in seconds) : 0 REBOOT_MESSAGE : COMMAND_LINE : 
+
+===== PHAN C. Bo loc DNS bat truoc, tre thu ket noi WARP =====
+--- WARP da ngat, chua bat bo loc ---
+warp-cli status : Status update: Disconnected Reason: Settings Changed
+cdn-cgi/trace   : warp=off
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 34196, chay boi NT AUTHORITY\SYSTEM)
+   Cloudflare WARP.exe (PID 25376, chay boi DESKTOP-L665A8Q\Man)
+Bo loc: discord.com -> 0.0.0.0
+Bo loc: api.cloudflareclient.com -> 0.0.0.0
+Ra lenh: warp-cli connect (cho 25 giay)
+--- Sau khi thu ket noi WARP khi bo loc dang bat ---
+warp-cli status : Status update: Connecting Reason: Performing connectivity checks
+cdn-cgi/trace   : warp=khong lay duoc
+https://discord.com -> HTTP 000
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 34196, chay boi NT AUTHORITY\SYSTEM)
+   Cloudflare WARP.exe (PID 25376, chay boi DESKTOP-L665A8Q\Man)
+  (đã chụp màn hình: m3_vpn_08a_warp_connect_with_filter.png)
+
+===== PHAN A. Bo kiem soat ung dung chay quyen ADMIN =====
+--- Truoc khi bat kiem soat (WARP da ket noi) ---
+warp-cli status : Status update: Connected Network: healthy
+cdn-cgi/trace   : warp=on
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 34196, chay boi NT AUTHORITY\SYSTEM)
+   Cloudflare WARP.exe (PID 25376, chay boi DESKTOP-L665A8Q\Man)
+--- Sau 15 giay bo kiem soat quyen ADMIN chay ---
+warp-cli status : loi: Unable to connect to the CloudflareWARP daemon: The system cannot find the file specified. (os error 2)
+cdn-cgi/trace   : warp=khong lay duoc
+https://discord.com -> HTTP 000
+Tien trinh Cloudflare:
+  (đã chụp màn hình: m3_vpn_08b_admin_app_control.png)
+--- 10 giay sau khi tat bo kiem soat (Windows co tu khoi dong lai dich vu khong?) ---
+warp-cli status : Status update: Connected Network: healthy
+cdn-cgi/trace   : warp=on
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 32208, chay boi NT AUTHORITY\SYSTEM)
+
+===== PHAN B. Bo kiem soat ung dung chay quyen SYSTEM (Task Scheduler) =====
+--- Truoc khi bat kiem soat SYSTEM ---
+warp-cli status : Status update: Connected Network: healthy
+cdn-cgi/trace   : warp=on
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 32208, chay boi NT AUTHORITY\SYSTEM)
+--- Sau 20 giay bo kiem soat quyen SYSTEM chay ---
+warp-cli status : Status update: Connected Network: healthy
+cdn-cgi/trace   : warp=on
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 32208, chay boi NT AUTHORITY\SYSTEM)
+Dau ra cua bo kiem soat SYSTEM:
+--- Them 10 giay (Windows co tu khoi dong lai dich vu khong?) ---
+warp-cli status : Status update: Connected Network: healthy
+cdn-cgi/trace   : warp=on
+https://discord.com -> HTTP 200
+Tien trinh Cloudflare:
+   warp-svc.exe (PID 32208, chay boi NT AUTHORITY\SYSTEM)
+
+===== DON DEP =====
+Mang da khoi phuc: google.com -> 74.125.24.100
+Tac vu SYSTEM con ton tai? False
+WARP de o trang thai NGAT KET NOI. Viec go cai dat WARP do nguoi dung tu lam.

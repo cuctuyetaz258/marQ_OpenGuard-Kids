@@ -1,0 +1,90 @@
+=== BUOC 6: KET QUA DO LAI TRUY VAN DNS & DOT SAU KHI SUA LOI (2026-12-16 20:50:50 +07:00) ===
+
+1a) Lenh: nslookup tiktok.com (TRAN - khong chi dinh IP)
+Non-authoritative answer:
+
+Server:  UnKnown
+Address:  ::1
+
+Name:    tiktok.com
+Addresses:  ::
+	  0.0.0.0
+
+
+1b) Lenh: nslookup hcmus.edu.vn (TRAN - khong chi dinh IP)
+Non-authoritative answer:
+
+Server:  UnKnown
+Address:  ::1
+
+Name:    hcmus.edu.vn
+Address:  123.21.32.1
+
+
+2a) Lenh: nslookup tiktok.com 8.8.8.8
+*** Request to UnKnown timed-out
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  8.8.8.8
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+
+2b) Lenh: nslookup tiktok.com 9.9.9.9
+*** Request to UnKnown timed-out
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  9.9.9.9
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+
+3) Lenh: Resolve-DnsName tiktok.com -Server 9.9.9.9 -DnsOnly -TcpOnly (kiem tra sua Loi 2 tren TCP/53)
+BI CHAN / LOI: tiktok.com : A request to send or receive data was disallowed because the socket is not connected and (when sending on a datagram socket using a sendto call) no address was supplied
+
+4a) Lenh: Test-NetConnection 1.1.1.1 -Port 853 (kiem tra chan DoT TCP/853)
+ComputerName     : 1.1.1.1
+RemoteAddress    : 1.1.1.1
+RemotePort       : 853
+InterfaceAlias   : Wi-Fi
+SourceAddress    : 192.168.1.7
+TcpTestSucceeded : False
+
+4b) Lenh: Test-NetConnection 8.8.8.8 -Port 53 (kiem tra chan DNS TCP/53)
+ComputerName     : 8.8.8.8
+RemoteAddress    : 8.8.8.8
+RemotePort       : 53
+InterfaceAlias   : Wi-Fi
+SourceAddress    : 192.168.1.7
+TcpTestSucceeded : False
+
+5) Lenh: nslookup tiktok.com 116.97.90.124 (gioi han kien truc da biet - IP upstream goc)
+Non-authoritative answer:
+
+Server:  dynamic-ip-adsl.viettel.vn
+Address:  116.97.90.124
+
+Name:    tiktok.com
+Addresses:  184.30.150.18
+	  184.30.150.17
+	  184.30.150.8
+	  184.30.150.14
+
+
+Thoi gian ket thuc: 2026-12-16 20:51:30 +07:00

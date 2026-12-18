@@ -1,0 +1,18 @@
+=== BUOC 2: dns_disable.ps1 & xoa upstream_dns.txt (2026-12-16 20:45:07 +07:00) ===
+Card 'Wi-Fi': đã khôi phục DNS gốc
+Đã tắt bộ lọc DNS.
+Da xoa C:\ProgramData\OpenGuardKids\upstream_dns.txt
+dns_backup.json ton tai sau Buoc 2? False
+
+=== BUOC 3: powershell -ExecutionPolicy Bypass -File agent\scripts\dns_enable.ps1 -BlockOutbound53 -DisableBrowserDoH (2026-12-16 20:45:12 +07:00) ===
+DNS gốc đã lưu: 116.97.90.124, 116.97.90.127
+Card 'Wi-Fi': DNS -> 127.0.0.1
+Luật tường lửa đã tạo: 4/4
+  - OGK - chan DNS thu cong IPv4 UDP
+  - OGK - chan DNS thu cong IPv6 UDP
+  - OGK - chan DNS thu cong IPv4 TCP
+  - OGK - chan DNS thu cong IPv6 TCP
+Đã chặn DNS (53) và DoT (853) qua UDP+TCP, IPv4+IPv6, trừ upstream: 116.97.90.124, 116.97.90.127
+Đã đặt chính sách tắt DNS-over-HTTPS cho Chrome, Edge, Firefox (mở lại trình duyệt để áp dụng).
+Xong. Kiểm tra: nslookup tiktok.com  (kỳ vọng 0.0.0.0)
+ExitCode: 0

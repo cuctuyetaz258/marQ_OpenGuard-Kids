@@ -1,0 +1,45 @@
+=== BUOC 4: KIEM TRA TRANG THAI SAU KHI BAT BO LOC BAN SUA LOI (2026-12-16 20:49:29 +07:00) ===
+
+1) Get-NetFirewallRule -Group OpenGuardKids | Format-Table DisplayName,Enabled,Action:
+DisplayName                      Enabled Action
+-----------                      ------- ------
+OGK - chan DNS thu cong IPv4 UDP    True  Block
+OGK - chan DNS thu cong IPv6 UDP    True  Block
+OGK - chan DNS thu cong IPv4 TCP    True  Block
+OGK - chan DNS thu cong IPv6 TCP    True  Block
+
+2) Chi tiet RemoteAddress cua tung luat (Get-NetFirewallAddressFilter):
+--- OGK - chan DNS thu cong IPv4 UDP (Protocol=UDP, RemotePort=53,853) ---
+RemoteAddress : {0.0.0.0-116.97.90.123, 116.97.90.125-116.97.90.126, 116.97.90.128-255.255.255.255}
+--- OGK - chan DNS thu cong IPv6 UDP (Protocol=UDP, RemotePort=53,853) ---
+RemoteAddress : ::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+--- OGK - chan DNS thu cong IPv4 TCP (Protocol=TCP, RemotePort=53,853) ---
+RemoteAddress : {0.0.0.0-116.97.90.123, 116.97.90.125-116.97.90.126, 116.97.90.128-255.255.255.255}
+--- OGK - chan DNS thu cong IPv6 TCP (Protocol=TCP, RemotePort=53,853) ---
+RemoteAddress : ::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+3) Format-Hex C:\ProgramData\OpenGuardKids\upstream_dns.txt | Select-Object -First 2:
+Path: C:\ProgramData\OpenGuardKids\upstream_dns.txt
+
+           00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F
+
+00000000   31 31 36 2E 39 37 2E 39 30 2E 31 32 34 0A 31 31  116.97.90.124.11
+00000010   36 2E 39 37 2E 39 30 2E 31 32 37                 6.97.90.127
+3 byte dau tien (hex): 31 31 36 (co phai BOM EF BB BF khong? False)
+
+4) Get-Content C:\ProgramData\OpenGuardKids\upstream_dns.txt:
+116.97.90.124
+116.97.90.127
+
+5) Get-ItemProperty HKLM:\SOFTWARE\Policies\Google\Chrome:
+DnsOverHttpsMode : off
+
+6) Socket cổng 53 đang lắng nghe (xác nhận bộ lọc nghe cả 127.0.0.1:53 và [::1]:53):
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+::1                 53           328
+127.0.0.1           53           328
+LocalAddress LocalPort  State OwningProcess
+------------ ---------  ----- -------------
+::1                 53 Listen           328
+127.0.0.1           53 Listen           328

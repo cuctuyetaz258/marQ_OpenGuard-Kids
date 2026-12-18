@@ -1,0 +1,6 @@
+﻿=== M3 dong 5: truy cap bang IP (2026-12-17 10:48:41 +07:00) ===
+Qua bo loc: discord.com -> 0.0.0.0
+IP that cua discord.com (hoi DNS goc 10.120.0.1): 162.159.137.232
+[1] Test-NetConnection 162.159.137.232 -Port 443 -> TcpTestSucceeded = True
+[2] curl --resolve discord.com:443:162.159.137.232 https://discord.com/ -> HTTP 200
+[3] Trinh duyet mo https://162.159.137.232 -> nguoi thu ghi nhan: loi

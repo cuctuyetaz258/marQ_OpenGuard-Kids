@@ -1,0 +1,6 @@
+﻿=== M3 dong 4: chan ung dung VPN theo ten (2026-12-17 16:21:02 +07:00) ===
+Chinh sach: MAC DINH (khong them luat nao); danh sach VPN lay tu agent/filters/data/vpn_apps.csv
+Tep thu: C:\Users\Man\AppData\Local\Temp\ogk_vpn_test\protonvpn.exe (ban sao charmap.exe dat ten protonvpn.exe, mo phong ten tien trinh VPN)
+Truoc khi bat kiem soat: protonvpn.exe mo duoc? True
+Mo protonvpn.exe PID=28968 luc 16:21:10
+Bi dong sau 3.2 giay (ky vong: bi dong)
