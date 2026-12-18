@@ -97,3 +97,25 @@ def test_fixture_meets_acceptance_criteria():
     false_pos = sum(f.decide(r["domain"]).blocked for r in edu)
     assert blocked >= 48
     assert false_pos == 0
+
+
+def test_vpn_and_proxy_sites_blocked_as_bypass_tools():
+    from agent.filters.domain_filter import SYSTEM_OWNER
+    f = DomainFilter(default_policy())
+    for d in ["www.protonvpn.com", "downloads.cloudflareclient.com", "croxyproxy.com"]:
+        dec = f.decide(d)
+        assert dec.blocked and dec.rule == "bypass_tool" and dec.rule_owner == SYSTEM_OWNER
+        assert "vượt rào" in dec.reason
+        assert dec.category_label == "Công cụ vượt rào"
+    # Không chặn nhầm dịch vụ dùng chung của cùng công ty
+    for d in ["proton.me", "cloudflare.com", "www.cloudflare.com"]:
+        assert not f.decide(d).blocked
+
+
+def test_parent_can_allow_vpn_site_and_flag_turns_it_off():
+    p = default_policy()
+    p.allowed_domains = ["protonvpn.com"]
+    assert not DomainFilter(p).decide("protonvpn.com").blocked
+    p2 = default_policy()
+    p2.block_doh = False
+    assert not DomainFilter(p2).decide("protonvpn.com").blocked

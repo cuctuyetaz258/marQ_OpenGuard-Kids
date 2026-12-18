@@ -32,6 +32,7 @@ SAFESEARCH = "safesearch"
 NXDOMAIN = "nxdomain"
 
 SYSTEM_OWNER = "Quy định an toàn của OpenGuard Kids"
+BYPASS_LABEL = "Công cụ vượt rào"
 
 
 @dataclass
@@ -52,6 +53,9 @@ class Decision:
 
     @property
     def category_label(self) -> str:
+        # Trang VPN/proxy không thuộc 6 nhóm nội dung: hiển thị nhãn riêng cho dễ hiểu
+        if self.rule == "bypass_tool":
+            return BYPASS_LABEL
         return CATEGORIES.get(self.category, self.category)
 
 
@@ -95,7 +99,7 @@ class DomainFilter:
             return make(BLOCK_ACTION, "parent_block", hit,
                         reason=f"Trang {subject} đã được bố mẹ thêm vào danh sách chặn.")
 
-        # 4. Chống đi vòng bằng DNS-over-HTTPS
+        # 4. Chống đi vòng: DNS-over-HTTPS, VPN, proxy web (bật bằng cờ block_doh)
         if p.block_doh:
             if in_suffix_set(d, DOH_CANARY_DOMAINS):
                 return make(NXDOMAIN, "doh_canary", d, rule_owner=SYSTEM_OWNER)
@@ -104,6 +108,12 @@ class DomainFilter:
                 return make(BLOCK_ACTION, "doh", hit, rule_owner=SYSTEM_OWNER,
                             reason="Đây là dịch vụ DNS bí mật có thể vượt qua bộ lọc, "
                                    "nên máy tính không dùng nó.")
+            # Trang tải / máy chủ của VPN và proxy web (M3 dòng 4)
+            hit = self.db.bypass_match(d)
+            if hit:
+                return make(BLOCK_ACTION, "bypass_tool", hit, rule_owner=SYSTEM_OWNER,
+                            reason=f"Trang {subject} cung cấp công cụ vượt rào (VPN/proxy) "
+                                   "có thể tắt bộ lọc an toàn, nên máy tính không mở trang này.")
 
         # 5. Theo nhóm nội dung
         if p.category_actions.get(category) == BLOCK:

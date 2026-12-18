@@ -1,0 +1,20 @@
+publisher,product_contains,label
+# Nhà phát hành ứng dụng VPN/vượt rào, nhận diện qua CHỮ KÝ SỐ Authenticode của tệp .exe.
+# publisher: so khớp CHÍNH XÁC (không phân biệt hoa thường) với tên người ký (CN của chứng thư).
+# product_contains: nếu khác rỗng, ProductName trong tệp phải CHỨA chuỗi này (không phân biệt
+#   hoa thường) — tránh chặn nhầm phần mềm khác cùng hãng ký. Một hãng có thể có nhiều dòng.
+# Chỉ khớp khi chữ ký HỢP LỆ. Bật/tắt cùng cờ block_doh. Phụ huynh mở được bằng allowed_apps.
+#
+# Đã kiểm chứng trên máy thử (17/12/2026) bằng Get-AuthenticodeSignature, Cloudflare WARP 2026.9.4083.0:
+#   Cloudflare WARP.exe  Valid, CN="Cloudflare, Inc."  ProductName='Cloudflare One Client'
+#   warp-cli/warp-svc/warp-diag/warp-updater.exe  Valid, CN="Cloudflare, Inc."  ProductName='warp-cli'/'warp-svc'/'warp-diag'/'warp-updater'
+#   warp-dex.exe  Valid, CN="Cloudflare, Inc."  ProductName='' (không khớp dòng nào bên dưới)
+# Cloudflare còn phát hành phần mềm không phải VPN (vd cloudflared — công cụ Cloudflare Tunnel) nên
+# KHÔNG chặn mọi tệp do Cloudflare ký; chỉ khớp ProductName của WARP. Máy thử không cài phần mềm
+# Cloudflare nào khác nên chưa kiểm chứng được ProductName của chúng.
+#
+# Các hãng VPN khác (Proton AG, NordVPN, Surfshark, Windscribe, TunnelBear, Psiphon...) CHƯA
+# kiểm chứng chữ ký trên máy này nên CHƯA thêm. Lưu ý: Proton AG ký cả Proton Mail/Drive/Pass,
+# khi thêm cần product_contains = VPN.
+"Cloudflare, Inc.",Cloudflare One Client,Ứng dụng VPN Cloudflare WARP
+"Cloudflare, Inc.",warp-,Thành phần của Cloudflare WARP

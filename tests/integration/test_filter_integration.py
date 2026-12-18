@@ -111,7 +111,9 @@ def test_renamed_executable_is_detected_and_terminated(tmp_path):
     src = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "PING.EXE")
     game = tmp_path / "game.exe"
     shutil.copy(src, game)
-    policy = FilterPolicy.from_dict({"set_by": "Mẹ", "blocked_apps": [
+    # block_doh=False: tắt luật hệ thống chặn VPN, để bài test chỉ xét đúng luật của nó và
+    # KHÔNG đóng nhầm ứng dụng VPN thật đang chạy trên máy người chạy test.
+    policy = FilterPolicy.from_dict({"set_by": "Mẹ", "block_doh": False, "blocked_apps": [
         {"name": "ping.exe", "sha256": sha256_file(src), "label": "Ping (ứng dụng thử)"}]})
     notices = []
     ctl = AppController(policy, notice_sink=notices.append)
@@ -122,7 +124,7 @@ def test_renamed_executable_is_detected_and_terminated(tmp_path):
         assert any(m.exe_name == "game.exe" and m.renamed for m in matches)
         proc.wait(timeout=5)
         assert not psutil.pid_exists(proc.pid) or proc.poll() is not None
-        assert "đổi tên" in notices[0].reason
+        assert any("game.exe" in n.reason and "đổi tên" in n.reason for n in notices)
     finally:
         if proc.poll() is None:
             proc.kill()
