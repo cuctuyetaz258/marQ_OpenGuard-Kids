@@ -1,0 +1,63 @@
+﻿=== A1.1 DUONG CO SO (CHUA BAT VPN) ===
+Thoi gian bat dau: 2026-12-16 19:46:45 +07:00
+
+1) Lenh: nslookup tiktok.com (ghi nhan trung thuc hien tuong ::1 do dns_enable.ps1 gan DNS IPv6 ::1)
+*** UnKnown can't find tiktok.com: No response from server
+
+Server:  UnKnown
+Address:  ::1
+
+
+2) Lenh: Resolve-DnsName tiktok.com (Windows Stub Resolver)
+Name                                           Type   TTL   Section    IPAddress                                
+----                                           ----   ---   -------    ---------                                
+tiktok.com                                     AAAA   10    Answer     ::                                       
+tiktok.com                                     A      10    Answer     0.0.0.0
+
+3) Lenh: nslookup tiktok.com 127.0.0.1
+Non-authoritative answer:
+
+Server:  UnKnown
+Address:  127.0.0.1
+
+Name:    tiktok.com
+Addresses:  ::
+	  0.0.0.0
+
+
+4) Bat goi 20 giay tren card Wi-Fi (interface 5) voi bo loc 'udp port 53 or tcp port 853':
+Lenh: "D:\DevApps\Wireshark\tshark.exe" -i 5 -f "udp port 53 or tcp port 853" -a duration:20 -w tests\evidence\m3_vpn_01_baseline.pcap
+
+--- Trong luc bat goi (t+4s): Resolve-DnsName tiktok.com ---
+Name                                           Type   TTL   Section    IPAddress                                
+----                                           ----   ---   -------    ---------                                
+tiktok.com                                     AAAA   10    Answer     ::                                       
+tiktok.com                                     A      10    Answer     0.0.0.0
+
+--- Trong luc bat goi (t+5s): nslookup tiktok.com 127.0.0.1 ---
+Non-authoritative answer:
+
+Server:  localhost
+Address:  127.0.0.1
+
+Name:    tiktok.com
+Addresses:  ::
+	  0.0.0.0
+
+
+--- Thong bao tshark ---
+Capturing on 'Wi-Fi'
+6 packets captured
+
+5) Kiem tra goi tin tiktok.com trong tests\evidence\m3_vpn_01_baseline.pcap:
+Ket qua loc (dns.qry.name contains 'tiktok'): 0 goi tin -> KHONG co truy van tiktok.com nao di ra card Wi-Fi (proxy tra loi 0.0.0.0 / :: tai cho tren loopback 127.0.0.1).
+
+6) Danh sach toan bo goi DNS tren card Wi-Fi trong 20 giay (chi gom cac truy van duoc phep / nen he thong):
+    1 0.000000000   192.168.1.7 → 116.97.90.127 DNS 82 Standard query 0x0001 PTR 1.0.0.127.in-addr.arpa
+    2 0.029635600 0.029635600 116.97.90.127 → 192.168.1.7  DNS 109 Standard query response 0x0001 PTR 1.0.0.127.in-addr.arpa PTR localhost
+    3 6.778653300 6.749017700  192.168.1.7 → 116.97.90.124 DNS 80 Standard query 0xf329 A ws2-msg.chat.zalo.me
+    4 6.784013800 0.005360500 116.97.90.124 → 192.168.1.7  DNS 100 Standard query response 0xf329 A ws2-msg.chat.zalo.me A 49.213.95.31
+    5 8.101273600 1.317259800  192.168.1.7 → 116.97.90.127 DNS 89 Standard query 0x7831 A v10.events.data.microsoft.com
+    6 8.137101100 0.035827500 116.97.90.127 → 192.168.1.7  DNS 233 Standard query response 0x7831 A v10.events.data.microsoft.com CNAME win-global-asimov-leafs-events-data.trafficmanager.net CNAME onedscolprdcus52.centralus.cloudapp.azure.com A 4.150.223.106
+
+Thoi gian ket thuc: 2026-12-16 19:47:06 +07:00

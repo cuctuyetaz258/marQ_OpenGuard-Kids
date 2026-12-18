@@ -1,0 +1,83 @@
+﻿=== A2.3 KET QUA TRUY VAN DNS THU CONG RA NGOAI BO LOC (2026-12-16 20:37:16 +07:00) ===
+
+1) Lenh: nslookup tiktok.com 8.8.8.8
+*** Request to UnKnown timed-out
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  8.8.8.8
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+
+2) Lenh: nslookup tiktok.com 1.1.1.1
+*** Request to UnKnown timed-out
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  1.1.1.1
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+
+3) Lenh: nslookup tiktok.com 9.9.9.9 (DNS cong cong Quad9 khong co trong upstream_dns.txt)
+*** Request to UnKnown timed-out
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  9.9.9.9
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+
+4) Lenh: Resolve-DnsName tiktok.com -Server 8.8.8.8 -DnsOnly
+LOI/CHAN: tiktok.com : This operation returned because the timeout period expired
+
+5) Lenh: Resolve-DnsName tiktok.com -Server 9.9.9.9 -DnsOnly
+LOI/CHAN: tiktok.com : This operation returned because the timeout period expired
+
+6) Kiem chung he qua Loi 2 (luat IPv4 TCP/53 chua duoc tao): Resolve-DnsName tiktok.com -Server 9.9.9.9 -DnsOnly -TcpOnly
+Name       Type TTL IPAddress    
+----       ---- --- ---------    
+tiktok.com    A  10 23.213.43.221
+tiktok.com    A  10 23.213.43.210
+tiktok.com    A  10 23.213.43.196
+tiktok.com    A  10 23.213.43.199
+tiktok.com    A  10 23.213.43.205
+tiktok.com    A  10 23.213.43.200
+tiktok.com    A  10 23.213.43.207
+tiktok.com    A  10 23.213.43.208
+
+7) Kiem chung gioi han da neu trong bao cao (hoi thang IP upstream goc 116.97.90.124 qua UDP/53): nslookup tiktok.com 116.97.90.124
+Non-authoritative answer:
+
+Server:  dynamic-ip-adsl.viettel.vn
+Address:  116.97.90.124
+
+Name:    tiktok.com
+Addresses:  2.18.244.32
+	  2.18.244.34
+	  2.18.244.23
+	  2.18.244.30
+

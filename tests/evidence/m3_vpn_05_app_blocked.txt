@@ -1,0 +1,51 @@
+﻿=== A1.3 BIEN PHAP DOI PHO: CHAN UNG DUNG VPN BANG TEN + SHA-256 ===
+Thoi gian bat dau: 2026-12-16 20:07:26 +07:00
+
+1) Lay ma bam SHA-256 cua tep giao dien Cloudflare WARP:
+   Lenh: Get-FileHash "C:\Program Files\Cloudflare\Cloudflare WARP\Cloudflare WARP.exe" -Algorithm SHA256
+   SHA256: 2A852C531FF45333F6FDEF81D4004FBF5CDC5A6D61D5D85D160CFE98442411B9
+
+2) Luat them vao chinh sach thu (C:\Users\Man\AppData\Local\Temp\m3_vpn_policy.json):
+   {"name": "Cloudflare WARP.exe", "sha256": "2a852c531ff45333f6fdef81d4004fbf5cdc5a6d61d5d85d160cfe98442411b9", "label": "Ứng dụng VPN Cloudflare WARP (thử nghiệm)"}
+
+3) Buoc --dry-run truoc:
+   Lenh: python -m agent.filters --policy "C:\Users\Man\AppData\Local\Temp\m3_vpn_policy.json" --dry-run
+   PID Cloudflare WARP.exe truoc dry-run: 17876 | sau 3s dry-run: 17876 (van song, chi canh bao)
+   Log bo loc (--dry-run):
+OpenGuard Kids filters: DNS 127.0.0.1:53 (upstream ['\ufeff116.97.90.124', '116.97.90.127']), kiểm soát ứng dụng: bật. Ctrl+C để dừng.
+
+4) Buoc chan that + mo lai + doi ten file .exe:
+   Lenh: python -m agent.filters --policy "C:\Users\Man\AppData\Local\Temp\m3_vpn_policy.json"
+   a) Quet ngay khi bo loc khoi dong: Cloudflare WARP.exe dang chay san -> CON CHAY
+   b) Thu mo lai Cloudflare WARP.exe luc 20:07:38.039 -> sau 2s: DA BI KET THUC NGAY (0 tien trinh)
+   c) Chep ban sao kem thu vien Flutter & doi ten thanh 'hoc_toan.exe' (SHA256=2A852C531FF45333F6FDEF81D4004FBF5CDC5A6D61D5D85D160CFE98442411B9),
+      mo luc 20:07:40.071 (PID khoi tao=22380) -> sau 2.5s: DA BI NHAN DIEN QUA SHA-256 VA KET THUC NGAY (0 tien trinh)
+   d) Log bo loc (chan that):
+OpenGuard Kids filters: DNS 127.0.0.1:53 (upstream ['\ufeff116.97.90.124', '116.97.90.127']), kiểm soát ứng dụng: bật. Ctrl+C để dừng.
+[SỰ KIỆN] {'ts': '2026-12-16T13:07:38+00:00', 'device_id': None, 'child_id': None, 'type': 'blocked_app', 'subject': 'cloudflare warp.exe', 'duration_sec': 0, 'policy_id': 'pol-demo-001'}
+[CHẶN] app: cloudflare warp.exe | Ứng dụng | Ứng dụng “Ứng dụng VPN Cloudflare WARP (thử nghiệm)” chưa được phép dùng trên máy này nên đã được đóng lại. | Người đặt luật: Mẹ
+[SỰ KIỆN] {'ts': '2026-12-16T13:07:40+00:00', 'device_id': None, 'child_id': None, 'type': 'blocked_app', 'subject': 'cloudflare warp.exe', 'duration_sec': 0, 'policy_id': 'pol-demo-001'}
+[CHẶN] app: cloudflare warp.exe | Ứng dụng | Ứng dụng “Ứng dụng VPN Cloudflare WARP (thử nghiệm)” chưa được phép dùng trên máy này nên đã được đóng lại. Tệp “hoc_toan.exe” thực chất là “Ứng dụng VPN Cloudflare WARP (thử nghiệm)” đã được đổi tên. | Người đặt luật: Mẹ
+
+5) Kiem tra trung thuc gioi han da tien trinh / Windows Service:
+   - Tien trinh dich vu nen: warp-svc.exe (PID=29184, SessionId=0) VAN DANG CHAY.
+   - Trang thai duong ham (warp-cli status): Status update: Connected | Network: healthy
+   => Nhan xet trung thuc: AppController chan triet de giao dien Cloudflare WARP.exe (ke ca khi doi ten thanh hoc_toan.exe),
+      nhung Cloudflare WARP tach rieng giao dien (Session 1) va dich vu nen warp-svc.exe (Session 0, LocalSystem).
+      Neu VPN da ket noi truoc hoac chi chan file giao dien, duong ham cua warp-svc.exe van duy tri ket noi.
+
+Thoi gian ket thuc: 2026-12-16 20:07:43 +07:00
+
+--------------------------------------------------------------------------------
+[CHÚ THÍCH MINH BẠCH — KHÔNG SỬA NỘI DUNG ĐO Ở TRÊN]
+1. Ảnh đi kèm `m3_vpn_05_app_blocked_from_log.png` là ảnh DỰNG LẠI TỪ LOG lúc
+   2026-12-16 20:09 +07:00 (render tệp log vào trang HTML nền tối trong Chrome rồi
+   chụp màn hình do cửa sổ conhost PowerShell mặc định bị lỗi font ô vuông với dấu
+   tiếng Việt), KHÔNG phải ảnh chụp trực tiếp cửa sổ console lúc bộ lọc đang chạy.
+2. Giải thích mục 3 và 4a ở lượt đo 20:07:26 trên: lượt quét `scan_once()` đầu tiên
+   khi `AppController` mới khởi động phải tính SHA-256 toàn bộ ~250 tiến trình đang
+   chạy trên máy nên mất ~5 giây (lượt đo trên chỉ chờ 3 giây nên dừng `--dry-run`
+   trước khi lượt quét đầu kịp in). Đã chạy kiểm chứng bổ sung độc lập lúc
+   20:08:47 - 20:08:55 với thời gian chờ 7 giây: `--dry-run` in đúng cảnh báo cho
+   PID=28756 mà giữ tiến trình sống, và chế độ chặn thật kết thúc ngay PID=28756 ở
+   ngay lượt quét đầu tiên.

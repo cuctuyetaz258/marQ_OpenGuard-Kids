@@ -1,0 +1,20 @@
+﻿=== A2.1 KIEM TRA DANH SACH UPSTREAM DNS (2026-12-16 20:37:12 +07:00) ===
+
+1) Lenh: Get-Content C:\ProgramData\OpenGuardKids\upstream_dns.txt
+1.1.1.1
+8.8.8.8
+
+2) Lenh: Get-Content C:\ProgramData\OpenGuardKids\dns_backup.json (DNS goc that cua nha mang luc bat bo loc lan dau):
+{
+    "ifIndex":  7,
+    "name":  "Wi-Fi",
+    "v4":  [
+               "116.97.90.124",
+               "116.97.90.127"
+           ],
+    "v6":  [
+
+           ]
+}
+
+[Ghi chu: Do Loi 5 cua dns_enable.ps1 khi chay lan 2 voi -DisableBrowserDoH, tep upstream_dns.txt bi ghi de thanh 1.1.1.1 va 8.8.8.8, nhung luat tuong lua hien hanh van duoc tao tu DNS goc 116.97.90.124, 116.97.90.127. De dam bao phep thu chat che tuyet doi theo quy tac, thu nghiem ca 8.8.8.8, 1.1.1.1 LAN 9.9.9.9 (Quad9 - khong nam trong bat ky danh sach nao).]

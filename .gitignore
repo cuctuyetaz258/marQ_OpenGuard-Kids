@@ -8,3 +8,6 @@ venv/
 .env
 # file khóa tạm của Office
 ~$*
+
+# thư mục rác do ứng dụng khác tạo ra
+.sentry-native/

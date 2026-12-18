@@ -1,0 +1,33 @@
+=== BUOC 3: KIEM CHUNG TRANG THAI KHOI PHUC SO VOI BAN DAU (2026-12-16 20:58:21 +07:00) ===
+
+0) Noi dung m3_00_initial_dns.txt (ban dau truoc moi thu nghiem):
+=== DNS BAN DAU (2026-12-16 15:02:25 +07:00) ===
+ifIndex=7 | Name=Wi-Fi | IPv4=[116.97.90.124, 116.97.90.127] | IPv6=[]
+
+1) Get-DnsClientServerAddress -InterfaceAlias Wi-Fi:
+InterfaceIndex InterfaceAlias AddressFamily ServerAddresses               
+-------------- -------------- ------------- ---------------               
+             7 Wi-Fi                      2 {116.97.90.124, 116.97.90.127}
+             7 Wi-Fi                     23 {}
+Tom tat Wi-Fi hien tai: IPv4=[116.97.90.124, 116.97.90.127] | IPv6=[]
+
+2) Get-NetFirewallRule -Group OpenGuardKids:
+(Khong con luat tuong lua nao trong nhom OpenGuardKids - 0 luat)
+
+3) Kiem tra Registry DoH cua Chrome / Edge / Firefox:
+HKLM:\SOFTWARE\Policies\Google\Chrome: khoa cha ton tai rong, KHONG con gia tri DnsOverHttpsMode/Enabled/Locked
+HKLM:\SOFTWARE\Policies\Microsoft\Edge: khoa cha ton tai rong, KHONG con gia tri DnsOverHttpsMode/Enabled/Locked
+HKLM:\SOFTWARE\Policies\Mozilla\Firefox\DNSOverHTTPS: khong ton tai (da go sach)
+
+4) Resolve-DnsName google.com:
+Name       Type TTL IPAddress    
+----       ---- --- ---------    
+google.com    A  85 142.250.4.102
+google.com    A  85 142.250.4.101
+google.com    A  85 142.250.4.139
+google.com    A  85 142.250.4.100
+google.com    A  85 142.250.4.138
+google.com    A  85 142.250.4.113
+
+5) Kiem tra Cloudflare WARP da go hoan toan chua:
+Thu muc C:\Program Files\Cloudflare\Cloudflare WARP ton tai? False

@@ -1,0 +1,10 @@
+﻿=== M3 dong 4: chan trang VPN/proxy (2026-12-17 16:20:50 +07:00) ===
+Can chan (cong cu vuot rao):
+protonvpn.com                    -> ['0.0.0.0']  => BI CHAN
+downloads.cloudflareclient.com   -> ['0.0.0.0']  => BI CHAN
+www.nordvpn.com                  -> ['0.0.0.0']  => BI CHAN
+psiphon.ca                       -> ['0.0.0.0']  => BI CHAN
+croxyproxy.com                   -> ['0.0.0.0']  => BI CHAN
+Khong duoc chan nham (ten mien dung chung cua cung cong ty):
+proton.me                        -> []  => khong co IP (rcode 2)
+cloudflare.com                   -> []  => khong co IP (rcode 2)

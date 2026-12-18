@@ -1,0 +1,7 @@
+﻿=== A2. CHAN UNG DUNG THAT (2026-12-17 10:58:26 +07:00) ===
+Chinh sach thu: chan charmap.exe, sha256=eddac90a5fcab7cad88ec12576eed5bb5ae772f7be9d847be9db03e49d566594
+Ban doi ten: C:\Users\Man\AppData\Local\Temp\ogk_test\game.exe (sha256=eddac90a5fcab7cad88ec12576eed5bb5ae772f7be9d847be9db03e49d566594)
+Mo charmap.exe (ban goc) PID=11012 luc 10:58:30
+Mo game.exe (ban doi ten) PID=17368 luc 10:58:33
+Sau 3 giay: charmap.exe con chay? False | game.exe con chay? False
+(Ky vong: ca hai False = da bi ket thuc)

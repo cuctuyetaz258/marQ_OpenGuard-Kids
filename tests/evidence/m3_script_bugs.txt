@@ -1,0 +1,185 @@
+================================================================================
+GHI NHẬN 3 LỖI THỰC TẾ KHI CHẠY NGUYÊN BẢN agent/scripts/dns_enable.ps1
+Thời điểm ghi nhận: 2026-12-16 (Windows x64, PowerShell 5.1, Python 3.14.6)
+================================================================================
+
+--------------------------------------------------------------------------------
+Lỗi 1: Gán thêm DNS IPv6 "::1" trong khi DNSProxy chỉ lắng nghe IPv4 "127.0.0.1"
+--------------------------------------------------------------------------------
+- Hiện tượng:
+  + Sau khi chạy `dns_enable.ps1`, lệnh `nslookup tiktok.com` (không truyền địa chỉ
+    máy chủ) thất bại với thông báo:
+      Server:  UnKnown
+      Address: ::1
+      *** UnKnown can't find tiktok.com: No response from server
+  + Trong khi đó, `Resolve-DnsName tiktok.com` (Windows Stub Resolver mà trình duyệt
+    sử dụng) và `nslookup tiktok.com 127.0.0.1` vẫn trả về `0.0.0.0` bình thường.
+
+- Nguyên nhân:
+  + Dòng 48 của `agent/scripts/dns_enable.ps1` chạy:
+      Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @("127.0.0.1", "::1")
+    khiến card mạng được gán cả DNS IPv4 (`127.0.0.1`) lẫn DNS IPv6 (`::1`).
+  + Tuy nhiên `DNSProxy.__init__` trong `agent/filters/dns_proxy.py` (dòng 74) chỉ
+    mở socket mặc định trên `host="127.0.0.1"` (AF_INET), không lắng nghe trên `::1`
+    (AF_INET6). Công cụ `nslookup.exe` của Windows mặc định chọn DNS IPv6 `::1`
+    đầu tiên và không tự chuyển sang IPv4 `127.0.0.1` khi timeout.
+
+- Ảnh hưởng tới M3:
+  + Các phép kiểm thử dòng lệnh dùng `nslookup <miền>` trần sẽ báo timeout ở `::1`
+    dù bộ lọc DNS trên `127.0.0.1:53` và trình duyệt (qua Windows Stub Resolver)
+    vẫn lọc bình thường; khi đo cần kèm `Resolve-DnsName <miền>` và
+    `nslookup <miền> 127.0.0.1`.
+  + Gây trễ không cần thiết cho mọi công cụ thử hỏi `::1` trước khi fallback sang
+    `127.0.0.1`.
+
+--------------------------------------------------------------------------------
+Lỗi 2: Tạo luật Windows Firewall bị dừng giữa chừng ở địa chỉ IPv6 "::/0"
+--------------------------------------------------------------------------------
+- Hiện tượng:
+  + Khi chạy `dns_enable.ps1 -BlockOutbound53`, PowerShell báo lỗi ở dòng 80:
+      New-NetFirewallRule : One or more of the address prefixes is invalid.
+      FullyQualifiedErrorId : HRESULT 0x80070057,New-NetFirewallRule
+  + Kiểm tra `Get-NetFirewallRule -Group OpenGuardKids` cho thấy chỉ có DUY NHẤT
+    1 luật được tạo:
+      - `OGK - chan DNS thu cong IPv4 UDP` (Outbound, UDP, RemotePort 53,853, Block)
+    Ba luật còn lại KHÔNG được tạo:
+      - `OGK - chan DNS thu cong IPv6 UDP`
+      - `OGK - chan DNS thu cong IPv4 TCP`
+      - `OGK - chan DNS thu cong IPv6 TCP`
+
+- Nguyên nhân:
+  + Đầu tệp `dns_enable.ps1` đặt `$ErrorActionPreference = "Stop"`.
+  + Trong vòng lặp `foreach ($proto in "UDP", "TCP")` (dòng 77–82), ở vòng đầu tiên
+    (`$proto = "UDP"`), lệnh tạo luật IPv4 UDP (dòng 78–79) thành công, nhưng lệnh
+    tạo luật IPv6 UDP ngay sau đó (dòng 80–81) truyền `-RemoteAddress "::/0"` — cú
+    pháp không được `New-NetFirewallRule` chấp nhận trên Windows (cmdlet yêu cầu
+    `"Any"` hoặc không truyền `-RemoteAddress` kết hợp dải IPv6 hợp lệ). Lỗi dừng
+    toàn bộ script trước khi chạy vòng `$proto = "TCP"` (và cũng bỏ qua khối
+    `if ($DisableBrowserDoH)` phía dưới nếu hai cờ được truyền cùng lúc!).
+
+- Ảnh hưởng tới M3:
+  + M3 dòng 1 (Đổi DNS thủ công - A2): Truy vấn DNS truyền thống qua **IPv4 UDP/53**
+    tới `8.8.8.8` / `1.1.1.1` vẫn bị chặn, NHƯNG truy vấn DNS ép chạy qua **IPv4 TCP/53**
+    (ví dụ `Resolve-DnsName tiktok.com -Server 8.8.8.8 -TcpOnly`) hoặc qua **IPv6
+    UDP/TCP 53** sẽ KHÔNG bị tường lửa chặn.
+  + M3 dòng 3 (DNS-over-TLS - DoT): DoT hoạt động trên **TCP cổng 853**. Vì vòng lặp
+    dừng trước khi tạo luật `IPv4 TCP` và `IPv6 TCP`, **luật tường lửa chặn TCP/853
+    thực tế CHƯA được tạo** (chỉ mới chặn UDP/853). Do đó **chưa được kết luận DoT
+    bị chặn** với bản `dns_enable.ps1` hiện tại.
+  + M3 dòng 2 (DoH - A3): Nếu chạy `dns_enable.ps1 -BlockOutbound53 -DisableBrowserDoH`
+    trong cùng một lệnh, lỗi ở dòng 80 làm script thoát trước dòng 86 nên khóa
+    Registry `DnsOverHttpsMode = off` sẽ không được ghi (trừ khi chạy riêng
+    `-DisableBrowserDoH` không kèm `-BlockOutbound53`).
+
+--------------------------------------------------------------------------------
+Lỗi 3: Tệp `upstream_dns.txt` bị dính ký tự BOM UTF-8 (`\ufeff`) ở dòng đầu tiên
+--------------------------------------------------------------------------------
+- Hiện tượng:
+  + Khi khởi động `python -m agent.filters --no-apps`, log in ra:
+      upstream ['\ufeff116.97.90.124', '116.97.90.127']
+
+- Nguyên nhân:
+  + Dòng 44 của `dns_enable.ps1` dùng `Set-Content -Encoding UTF8 $upstreamFile`.
+    Trong Windows PowerShell 5.1, `-Encoding UTF8` luôn ghi kèm 3 byte BOM
+    (`EF BB BF`, tức `\ufeff`).
+  + Hàm `load_upstreams()` trong `agent/filters/dns_proxy.py` (dòng 64) đọc bằng
+    `path.read_text(encoding="utf-8")` (thay vì `"utf-8-sig"`), nên phần tử đầu tiên
+    bị dính tiền tố `\ufeff` (`"\ufeff116.97.90.124"`), không phải địa chỉ IPv4 hợp lệ.
+
+- Ảnh hưởng tới M3 (và M5):
+  + Khi gửi truy vấn cần chuyển tiếp ra Internet, `socket.sendto()` tới máy chủ
+    upstream đầu tiên (`\ufeff116.97.90.124`) gặp `OSError` / `gaierror` và phải
+    chuyển dự phòng (failover) sang máy chủ thứ hai (`116.97.90.127`).
+  + Trên máy có ≥ 2 DNS gốc (như máy thử nghiệm hiện tại), phân giải vẫn thành công
+    nhờ IP thứ hai. Tuy nhiên, nếu card mạng của máy chỉ có **1 DNS gốc duy nhất**
+    (ví dụ chỉ IP router `192.168.1.1`), toàn bộ truy vấn chuyển tiếp sẽ thất bại
+    (`SERVFAIL` -> mất mạng đối với miền được phép)!
+
+--------------------------------------------------------------------------------
+Phát hiện 4: Ngắt kết nối VPN (`warp-cli disconnect`) làm mất cấu hình DNS 127.0.0.1
+--------------------------------------------------------------------------------
+- Hiện tượng:
+  + Trước khi bật Cloudflare WARP, card `Wi-Fi` (`ifIndex = 7`) có DNS IPv4 là
+    `127.0.0.1` (trỏ vào bộ lọc OpenGuard Kids).
+  + Khi bật WARP (`Connected`), WARP đổi DNS của card `Wi-Fi` sang `127.0.2.2, 127.0.2.3`.
+  + Khi ngắt kết nối WARP (`warp-cli disconnect` lúc 2026-12-16 20:07:48 +07:00),
+    `Get-DnsClientServerAddress -InterfaceIndex 7` cho thấy DNS của card `Wi-Fi` bị
+    trả về **DHCP nhà mạng (`116.97.90.124, 116.97.90.127`)**, KHÔNG quay về `127.0.0.1`.
+
+- Nguyên nhân:
+  + Dịch vụ `warp-svc.exe` khi ngắt đường hầm đã reset cấu hình DNS của card mạng
+    vật lý về tự động (DHCP) thay vì khôi phục giá trị tĩnh `127.0.0.1` trước đó.
+  + Hiện tại bộ lọc (`agent/filters`) và script (`dns_enable.ps1` chỉ chạy 1 lần lúc
+    bật) chưa có cơ chế giám sát định kỳ cấu hình DNS trên card mạng để tự đặt lại
+    `127.0.0.1` hoặc phát cảnh báo khi DNS bị thay đổi bởi tiến trình khác.
+
+- Ảnh hưởng tới M3:
+  + Sau một lần bật rồi tắt VPN, ngay cả khi VPN đã tắt hoàn toàn, toàn bộ truy vấn
+    DNS của máy đi thẳng ra DNS gốc của nhà mạng (`116.97.90.124, 116.97.90.127` —
+    vốn nằm trong danh sách miễn chặn của luật tường lửa `-BlockOutbound53`), khiến
+    **bộ lọc DNS của OpenGuard Kids bị vô hiệu hóa âm thầm mà không có cảnh báo nào**.
+
+--------------------------------------------------------------------------------
+Lỗi 5: Chạy lại `dns_enable.ps1` khi bộ lọc đang bật làm ghi đè `upstream_dns.txt`
+--------------------------------------------------------------------------------
+- Hiện tượng:
+  + Trước khi chạy `dns_enable.ps1 -DisableBrowserDoH` ở bước A3.2 (khi DNS card
+    `Wi-Fi` đã là `127.0.0.1`), tệp `C:\ProgramData\OpenGuardKids\upstream_dns.txt`
+    chứa DNS gốc thật của nhà mạng: `116.97.90.124` và `116.97.90.127`.
+  + Ngay sau khi chạy `dns_enable.ps1 -DisableBrowserDoH`, `dns_backup.json` vẫn giữ
+    nguyên `116.97.90.124, 116.97.90.127`, nhưng `upstream_dns.txt` bị ghi đè thành:
+      1.1.1.1
+      8.8.8.8
+
+- Nguyên nhân:
+  + Dòng 40 của `dns_enable.ps1` có điều kiện bảo vệ `if (-not (Test-Path $backup))`
+    để chỉ sao lưu `dns_backup.json` ở lần đầu tiên.
+  + Tuy nhiên dòng 43–44 KHÔNG có điều kiện bảo vệ tương tự cho `$upstreamFile`: khi
+    card mạng đã trỏ về `127.0.0.1`, bộ lọc `$v4 | Where-Object { $_ -notlike "127.*" }`
+    trả về rỗng (`$upstreams.Count -eq 0`), khiến script gán fallback
+    `$upstreams = @("1.1.1.1", "8.8.8.8")` và ghi đè thẳng vào `upstream_dns.txt`
+    thay vì đọc lại từ `dns_backup.json`.
+
+- Ảnh hưởng tới M3 (và vận hành thực tế):
+  + Nếu chạy `dns_enable.ps1` lần 2 kèm `-BlockOutbound53`, tường lửa sẽ mở ngoại lệ
+    cho `1.1.1.1` và `8.8.8.8` thay vì DNS nhà mạng — làm mất tác dụng chặn đổi DNS
+    thủ công sang `8.8.8.8` / `1.1.1.1` (M3 dòng 1).
+  + Ngược lại, nếu chạy lần 2 chỉ với `-DisableBrowserDoH` (như ở A3.2, phải tách riêng
+    do Lỗi 2), luật tường lửa cũ vẫn chặn `1.1.1.1` và `8.8.8.8`, trong khi
+    `upstream_dns.txt` lại bị đổi thành `1.1.1.1, 8.8.8.8`: nếu lúc đó khởi động lại
+    `python -m agent.filters`, chính bộ lọc sẽ bị tường lửa của mình chặn đường ra
+    upstream và gây mất phân giải DNS cho mọi miền được phép!
+
+================================================================================
+SỬA LỖI (2026-12-16, TV2) — chờ đo lại trên Windows, kết quả ghi ở *_after_fix
+================================================================================
+Lỗi 1 (::1): agent/filters/dns_proxy.py thêm tham số also_ipv6_loopback; khi bật,
+  proxy nghe thêm [::1] cùng cổng (UDP+TCP). agent/filters/__main__.py bật mặc định
+  (tắt bằng --no-ipv6). Lý do không bỏ ::1 khỏi card mạng: nếu để DNS IPv6 trống/DHCP,
+  Windows có thể phân giải qua DNS IPv6 của router và đi vòng qua bộ lọc.
+  Đã thử trên Linux: tiktok.com trả 0.0.0.0 qua cả 127.0.0.1 và ::1.
+Lỗi 2 (tường lửa): dns_enable.ps1 thay "::/0" bằng phạm vi
+  "::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (dự phòng "2000::/3"); mỗi luật có
+  try/catch riêng; cuối script in số luật đã tạo (x/4) và cảnh báo nếu thiếu.
+  CHƯA kiểm chứng trên Windows: cần xem Get-NetFirewallRule -Group OpenGuardKids đủ 4 luật.
+Lỗi 3 (BOM): dns_enable.ps1 ghi upstream_dns.txt và dns_backup.json bằng UTF-8 không BOM;
+  dns_proxy.py đọc bằng utf-8-sig (phòng thủ cho tệp cũ). Đã thử: tệp có BOM -> đọc đúng 2 IP.
+Lỗi 5 (ghi đè upstream): khi đã có dns_backup.json, dns_enable.ps1 lấy upstream từ bản
+  sao lưu thay vì DNS hiện tại (127.0.0.1), nên không rơi về 1.1.1.1/8.8.8.8.
+Phát hiện 4 (WARP trả DNS về DHCP): CHƯA sửa. Cần cơ chế canh DNS định kỳ trong Windows
+  Service (phần TV1); ghi là giới hạn trong M3.
+Kiểm thử tự động sau khi sửa: 23 passed, 1 skipped (Linux; test kiểm soát ứng dụng chỉ chạy
+  trên Windows). Cần chạy lại trên Windows (kỳ vọng 24 passed).
+
+--------------------------------------------------------------------------------
+Lỗi 6 (phát hiện khi đo lại 20:5x): dns_disable.ps1 để sót DNS IPv6 "::1"
+--------------------------------------------------------------------------------
+- Hiện tượng: khôi phục từ dns_backup.json chỉ đặt lại IPv4; nhánh IPv6 của card Wi-Fi vẫn
+  là ::1 (khác m3_00_initial_dns.txt: IPv6=[]). Khi bộ lọc tắt, công cụ hỏi ::1 trước sẽ lỗi.
+- Ảnh hưởng phụ của bản cũ: DNS gốc do router cấp (DHCP) bị đặt lại thành DNS tĩnh.
+- Sửa: dns_disable.ps1 luôn -ResetServerAddresses trước (xoá cả 127.0.0.1 và ::1, trả về
+  DHCP), chỉ đặt DNS tĩnh khi DNS tự động khác bản sao lưu; in DNS IPv4/IPv6 sau khôi phục.
+  CHƯA kiểm chứng trên Windows.
+- Kết quả đo lại lỗi 1, 2, 3, 5 trên Windows: xem m3_fix_01/02/03 và
+  m3_dns_04_queries_result_after_fix.txt (24 passed; 4/4 luật; nslookup trần chặn đúng;
+  TCP/53 và DoT TCP/853 bị chặn; chạy lại giữ đúng upstream).

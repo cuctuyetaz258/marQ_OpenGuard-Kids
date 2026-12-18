@@ -12,8 +12,8 @@ Cách hoạt động (xem sơ đồ M1 trong docs/BaoCaoKyThuatMang.md)::
 
 Chạy thử độc lập (không cần quyền admin nếu dùng cổng khác 53)::
 
-    python -m agent.filters.dns_proxy --port 5353
-    nslookup -port=5353 tiktok.com 127.0.0.1
+    python -m agent.filters.dns_proxy --port 15353
+    nslookup -port=15353 tiktok.com 127.0.0.1
 
 TV1 tích hợp vào Windows Service::
 
@@ -61,7 +61,9 @@ def load_upstreams(path: Path = UPSTREAM_FILE) -> list[str]:
     """Đọc danh sách DNS gốc; bỏ 127.x để tránh tự hỏi chính mình (vòng lặp)."""
     servers: list[str] = []
     try:
-        for line in path.read_text(encoding="utf-8").split():
+        # utf-8-sig: bỏ BOM mà PowerShell 5.1 (Set-Content -Encoding UTF8) ghi ở đầu tệp
+        for line in path.read_text(encoding="utf-8-sig").split():
+            line = line.lstrip("\ufeff")
             ip = line.strip()
             if ip and not ip.startswith("127.") and ip not in ("::1", "0.0.0.0"):
                 servers.append(ip)
@@ -75,9 +77,14 @@ class DNSProxy:
                  port: int = 53, upstreams: Optional[Iterable[str]] = None,
                  timeout: float = 2.0, notice_sink: Optional[NoticeSink] = None,
                  event_sink: Optional[EventSink] = None, device_id: Optional[str] = None,
-                 child_id: Optional[str] = None, log_queries: bool = True):
+                 child_id: Optional[str] = None, log_queries: bool = True,
+                 also_ipv6_loopback: bool = False):
         self.filter = DomainFilter(policy or default_policy())
         self.host, self.port = host, port
+        # Windows có thể được đặt DNS IPv6 = ::1 (dns_enable.ps1). Khi bật, proxy nghe thêm
+        # [::1]:port để `nslookup` (hỏi ::1 trước) không bị timeout.
+        self.also_ipv6_loopback = also_ipv6_loopback
+        self.listening: list[str] = []
         self.upstreams = list(upstreams) if upstreams else load_upstreams()
         self.timeout = timeout
         self.notice_sink = notice_sink
@@ -249,12 +256,23 @@ class DNSProxy:
                     return
 
         for server_cls, handler in ((_UDPServer, UDPHandler), (_TCPServer, TCPHandler)):
-            server = server_cls((self.host, self.port), handler)
-            t = threading.Thread(target=server.serve_forever, name=f"dns-{server_cls.__name__}",
-                                 daemon=True)
-            t.start()
-            self._servers.append(server)
-            self._threads.append(t)
+            self._serve(server_cls((self.host, self.port), handler))
+        port = self._servers[0].server_address[1]   # cổng thật (kể cả khi port=0)
+        self.listening.append(f"{self.host}:{port}")
+        if self.also_ipv6_loopback and self.host == "127.0.0.1":
+            try:
+                for server_cls, handler in ((_UDPServer6, UDPHandler), (_TCPServer6, TCPHandler)):
+                    self._serve(server_cls(("::1", port), handler))
+                self.listening.append(f"[::1]:{port}")
+            except OSError as exc:   # máy tắt IPv6: vẫn chạy IPv4, chỉ cảnh báo
+                print(f"[dns_proxy] Không mở được [::1]:{port} ({exc}); chỉ nghe IPv4.")
+
+    def _serve(self, server: socketserver.BaseServer) -> None:
+        t = threading.Thread(target=server.serve_forever, name=f"dns-{type(server).__name__}",
+                             daemon=True)
+        t.start()
+        self._servers.append(server)
+        self._threads.append(t)
 
     def stop(self) -> None:
         for s in self._servers:
@@ -272,6 +290,14 @@ class _UDPServer(socketserver.ThreadingUDPServer):
 class _TCPServer(socketserver.ThreadingTCPServer):
     daemon_threads = True
     allow_reuse_address = False
+
+
+class _UDPServer6(_UDPServer):
+    address_family = socket.AF_INET6
+
+
+class _TCPServer6(_TCPServer):
+    address_family = socket.AF_INET6
 
 
 def _recv_exact(sock: socket.socket, n: int) -> bytes:

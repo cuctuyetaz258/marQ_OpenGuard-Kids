@@ -1,0 +1,17 @@
+﻿=== A3 KIEM TRA DIEM CUOI DOH & CANARY FIREFOX TREN BO LOC DNS ===
+Thoi gian: 2026-12-16 20:18:03 +07:00
+
+1) Lenh: python tests\network\dns_query.py use-application-dns.net
+use-application-dns.net (A) -> NXDOMAIN  [1.1 ms]
+
+2) Lenh: python tests\network\dns_query.py dns.google
+dns.google (A) -> NOERROR | dns.google A 0.0.0.0  [1.5 ms]
+
+3) Lenh: python tests\network\dns_query.py cloudflare-dns.com
+cloudflare-dns.com (A) -> NOERROR | cloudflare-dns.com A 0.0.0.0  [1.8 ms]
+
+4) Lenh: python tests\network\dns_query.py chrome.cloudflare-dns.com
+chrome.cloudflare-dns.com (A) -> NOERROR | chrome.cloudflare-dns.com A 0.0.0.0  [1.0 ms]
+
+5) Kiem tra Registry Policy truoc A3.2:
+   HKLM:\SOFTWARE\Policies\Google\Chrome ton tai? False

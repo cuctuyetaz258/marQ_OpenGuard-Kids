@@ -1,0 +1,41 @@
+# Công cụ vượt rào: trang tải và máy chủ của ứng dụng VPN, trang proxy web.
+# Nếu trẻ tải hoặc kích hoạt được các công cụ này, toàn bộ lưu lượng đi vòng qua bộ lọc
+# (xem M3 dòng 4 trong docs/BaoCaoKyThuatMang.md). Chặn mọi miền con.
+# Bật/tắt cùng cờ block_doh của chính sách (cơ chế "chống đi vòng").
+# Phụ huynh vẫn mở được bằng allowed_domains. KHÔNG thêm tên miền dùng chung
+# (vd cloudflare.com, proton.me, opera.com) để tránh chặn nhầm dịch vụ hợp lệ.
+
+# --- Cloudflare WARP (máy chủ đăng ký và trang tải của ứng dụng) ---
+cloudflareclient.com
+cloudflarewarp.com
+
+# --- Ứng dụng VPN phổ biến ---
+protonvpn.com
+nordvpn.com
+expressvpn.com
+surfshark.com
+windscribe.com
+tunnelbear.com
+hotspotshield.com
+privateinternetaccess.com
+cyberghostvpn.com
+hide.me
+urban-vpn.com
+vpnbook.com
+psiphon.ca
+psiphon3.com
+betternet.co
+touchvpn.net
+hola.org
+browsec.com
+zenmate.com
+ultrasurf.us
+torproject.org
+
+# --- Trang proxy web (vào trang bị chặn qua trang trung gian) ---
+croxyproxy.com
+proxysite.com
+hidester.com
+kproxy.com
+4everproxy.com
+proxyium.com

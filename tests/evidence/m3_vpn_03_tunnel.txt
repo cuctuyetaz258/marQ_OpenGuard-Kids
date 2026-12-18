@@ -1,0 +1,66 @@
+﻿=== A1.2 PHAN TICH GOI TIN TREN CARD WI-FI KHI BAT VPN (m3_vpn_03_tunnel.pcap) ===
+Thoi gian ket thuc bat goi: 2026-12-16 20:01:13 +07:00
+Lenh bat goi: "D:\DevApps\Wireshark\tshark.exe" -i 5 -a duration:20 -w tests\evidence\m3_vpn_03_tunnel.pcap
+Thong bao tshark: Capturing on 'Wi-Fi'
+29233 packets captured
+
+--- Ket qua HTTP Header toi https://www.tiktok.com trong luc bat VPN ---
+HTTP/1.1 200 OK
+Content-Type: text/html
+Surrogate-Control: no-store
+X-TT-System-Error: 3
+Proxy-Status: 0000201200062000
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Access-Control-Expose-Headers: x-tt-traceflag,x-tt-logid
+x-tt-trace-host: 01a73c98ccf410eff81935849e72619674e39eb79fcdf7e94b01933ef157fc6b86c0f497c22ca1ff16820bb85d2c416c9fbf786622280e289a8dad039ff98b96adeffe9185492ce3a3292fa6ec6b5185e4
+
+--- 1. Kiem tra co goi DNS thuong (port 53) hoac DoT (port 853) nao tren card Wi-Fi khong ---
+(0 goi tin DNS port 53 / DoT port 853 tren card Wi-Fi - toan bo truy van DNS da di trong duong ham ma hoa cua WARP)
+
+--- 2. Thong ke phan cap giao thuc (Protocol Hierarchy - tshark -q -z io,phs) ---
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter: 
+
+frame                                    frames:29233 bytes:26556564
+  eth                                    frames:29233 bytes:26556564
+    ip                                   frames:29204 bytes:26554312
+      udp                                frames:29202 bytes:26554036
+        data                             frames:29199 bytes:26553790
+        mdns                             frames:3 bytes:246
+      tcp                                frames:2 bytes:276
+        tls                              frames:2 bytes:276
+    vlan                                 frames:26 bytes:1946
+      ip                                 frames:26 bytes:1946
+        tcp                              frames:26 bytes:1946
+          tls                            frames:1 bytes:131
+    ipv6                                 frames:3 bytes:306
+      udp                                frames:3 bytes:306
+        mdns                             frames:3 bytes:306
+===================================================================
+
+--- 3. Cac luong ket noi UDP chinh tren card Wi-Fi (tshark -q -z conv,udp) ---
+================================================================================
+UDP Conversations
+Filter:<No Filter>
+                                                           |       <-      | |       ->      | |     Total     |    Relative    |   Duration   |
+                                                           | Frames  Bytes | | Frames  Bytes | | Frames  Bytes |      Start     |              |
+162.159.198.2:443          <-> 192.168.1.7:56175             7472 2524 kB     21727 24 MB       29199 26 MB         0.000000000        19.9826
+192.168.1.7:5353           <-> 224.0.0.251:5353                 0 0 bytes         3 246 bytes       3 246 bytes    13.221178600         3.0172
+fe80::37c2:5051:f6e3:84f1:5353 <-> ff02::fb:5353                    0 0 bytes         3 306 bytes       3 306 bytes    13.222061600         3.0170
+================================================================================
+
+--- 4. Cac luong ket noi TCP tren card Wi-Fi (tshark -q -z conv,tcp) ---
+================================================================================
+TCP Conversations
+Filter:<No Filter>
+                                                           |       <-      | |       ->      | |     Total     |    Relative    |   Duration   |
+                                                           | Frames  Bytes | | Frames  Bytes | | Frames  Bytes |      Start     |              |
+172.217.116.4:443          <-> 192.168.1.7:51448                0 0 bytes         8 464 bytes       8 464 bytes     3.591489600        15.7307
+172.217.116.4:443          <-> 192.168.1.7:51489                0 0 bytes         6 348 bytes       6 348 bytes    11.072292600         3.9801
+172.217.116.4:443          <-> 192.168.1.7:51444                0 0 bytes         6 348 bytes       6 348 bytes    12.919196500         4.0387
+142.251.154.120:443        <-> 192.168.1.7:64767                0 0 bytes         6 786 bytes       6 786 bytes    14.231403400         3.9151
+160.79.104.10:443          <-> 192.168.1.7:52653                0 0 bytes         1 100 bytes       1 100 bytes     8.890502800         0.0000
+160.79.104.10:443          <-> 192.168.1.7:56898                0 0 bytes         1 176 bytes       1 176 bytes    12.923133500         0.0000
+================================================================================

@@ -1,0 +1,23 @@
+﻿=== M3: chan ung dung doi ten bang ten goc OriginalFilename (2026-12-17 17:00:35 +07:00) ===
+
+===== PHAN 1. Ten goc ghi trong tep: Windows doc / bo loc doc =====
+charmap.exe                  Windows: OriginalFilename='charmap.exe.mui' Product='MicrosoftÂ® WindowsÂ® Operating System' | Bo loc doc: 'charmap.exe'
+Cloudflare WARP.exe          Windows: OriginalFilename='Cloudflare WARP.exe' Product='Cloudflare One Client' | Bo loc doc: 'cloudflare warp.exe'
+warp-cli.exe                 Windows: OriginalFilename='' Product='warp-cli' | Bo loc doc: 'None'
+warp-dex.exe                 Windows: OriginalFilename='' Product='' | Bo loc doc: 'None'
+warp-diag.exe                Windows: OriginalFilename='' Product='warp-diag' | Bo loc doc: 'None'
+warp-svc.exe                 Windows: OriginalFilename='' Product='warp-svc' | Bo loc doc: 'None'
+warp-updater.exe             Windows: OriginalFilename='' Product='warp-updater' | Bo loc doc: 'None'
+
+===== PHAN 2. Luat CHI CO TEN 'charmap.exe' (khong co SHA-256), chay ban doi ten abc.exe =====
+Ban doi ten: abc.exe, ten goc trong tep: 'charmap.exe'
+Mo abc.exe PID=35304 luc 17:00:47 -> BI DONG sau 0.6 giay  (ky vong: BI DONG)
+  (da chup man hinh: m3_vpn_09a_renamed_by_original_name.png)
+
+===== PHAN 3. Ban sao giao dien WARP doi ten hoc_toan.exe, chinh sach MAC DINH =====
+Ban sao: C:\Users\Man\AppData\Local\Temp\ogk_orig_test\warp_copy\hoc_toan.exe, ten goc trong tep: 'cloudflare warp.exe'
+Doi chung (chua bat kiem soat): hoc_toan.exe con chay sau 6 giay? True
+Mo hoc_toan.exe PID=32564 luc 17:01:07 -> BI DONG sau 0.3 giay  (ky vong: BI DONG)
+  (da chup man hinh: m3_vpn_09b_warp_copy_renamed.png)
+
+Da tat bo kiem soat va xoa tep tam (C:\Users\Man\AppData\Local\Temp\ogk_orig_test ton tai? False).

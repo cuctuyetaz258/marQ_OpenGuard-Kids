@@ -1,0 +1,19 @@
+=== A3.1 THU NGHIEM DNS-OVER-HTTPS TRONG CHROME TRUOC KHI AP CHINH SACH REGISTRY ===
+Thoi gian: 2026-12-16 20:24 - 20:25 +07:00
+Tep anh bang chung: tests\evidence\m3_doh_01_before_policy.png (anh chup man hinh that)
+
+1) Trang thai he thong luc thu:
+   - Bo loc DNS OpenGuard Kids dang chay tren 127.0.0.1:53 (`python -m agent.filters --no-apps`).
+   - Tuong lua IPv4 UDP cong 53/853 dang bat (`OGK - chan DNS thu cong IPv4 UDP`).
+   - Chua ap chinh sach Registry trinh duyet (`HKLM:\SOFTWARE\Policies\Google\Chrome` chua ton tai).
+
+2) Thao tac tren Google Chrome:
+   - Mo `chrome://settings/security`.
+   - Bat cong tac "Sử dụng DNS bảo mật" (Use secure DNS).
+   - Chon nha cung cap: "Cloudflare (1.1.1.1)" (mau URL DoH: https://chrome.cloudflare-dns.com/dns-query).
+   - Mo cua so Chrome ben canh truy cap trang bi chan nhom social: `https://discord.com`.
+
+3) Ket qua quan sat thuc te:
+   - Trang `discord.com` VAN BI CHAN ("Không thể truy cập trang web này — Không thể tìm thấy địa chỉ DNS của discord.com. DNS_PROBE_STARTED").
+   - Nguyen nhan ky thuat: De thiet lap ket noi HTTPS toi diem cuoi DoH `chrome.cloudflare-dns.com`, Chrome phai phan giai bootstrap ten mien `chrome.cloudflare-dns.com` qua DNS he thong (`127.0.0.1:53`). Bo loc OpenGuard Kids da chan `cloudflare-dns.com` (va moi mien con trong `doh_endpoints.txt`) bang `0.0.0.0`, dong thoi tuong lua chan truy van UDP/53 ra `1.1.1.1`, nen Chrome khong khoi tao duoc kenh DoH.
+   - Gioi han can lop chinh sach Registry (A3.2): Neu nguoi dung nhap URL DoH tuy chinh bang dia chi IP truc tiep (vi du `https://1.1.1.1/dns-query`) hoac ten mien DoH la chua co trong `doh_endpoints.txt`, tang DNS khong chan duoc buoc bootstrap -> can khoa cung `DnsOverHttpsMode = off` o A3.2.

@@ -1,0 +1,57 @@
+=== BUOC 4b: KIEM CHUNG SUA LOI 5 - CHAY LAI dns_enable.ps1 -BlockOutbound53 KHI CARD DA LA 127.0.0.1 (2026-12-16 20:49:35 +07:00) ===
+
+1) Output nguyen van khi chay lai: powershell -ExecutionPolicy Bypass -File agent\scripts\dns_enable.ps1 -BlockOutbound53
+DNS gốc đã lưu: 116.97.90.124, 116.97.90.127
+Card 'Wi-Fi': DNS -> 127.0.0.1
+Luật tường lửa đã tạo: 4/4
+  - OGK - chan DNS thu cong IPv4 UDP
+  - OGK - chan DNS thu cong IPv6 UDP
+  - OGK - chan DNS thu cong IPv4 TCP
+  - OGK - chan DNS thu cong IPv6 TCP
+Đã chặn DNS (53) và DoT (853) qua UDP+TCP, IPv4+IPv6, trừ upstream: 116.97.90.124, 116.97.90.127
+Xong. Kiểm tra: nslookup tiktok.com  (kỳ vọng 0.0.0.0)
+ExitCode: 0
+
+2) Get-Content C:\ProgramData\OpenGuardKids\upstream_dns.txt (phai van la 116.97.90.124 / 116.97.90.127):
+116.97.90.124
+116.97.90.127
+
+3) Format-Hex C:\ProgramData\OpenGuardKids\upstream_dns.txt | Select-Object -First 2 (khong BOM):
+Path: C:\ProgramData\OpenGuardKids\upstream_dns.txt
+
+           00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F
+
+00000000   31 31 36 2E 39 37 2E 39 30 2E 31 32 34 0A 31 31  116.97.90.124.11
+00000010   36 2E 39 37 2E 39 30 2E 31 32 37                 6.97.90.127
+3 byte dau tien (hex): 31 31 36 (co phai BOM EF BB BF khong? False)
+
+4) Get-NetFirewallRule -Group OpenGuardKids | Format-Table DisplayName,Enabled,Action (phai van du 4 luat):
+DisplayName                      Enabled Action
+-----------                      ------- ------
+OGK - chan DNS thu cong IPv4 UDP    True  Block
+OGK - chan DNS thu cong IPv6 UDP    True  Block
+OGK - chan DNS thu cong IPv4 TCP    True  Block
+OGK - chan DNS thu cong IPv6 TCP    True  Block
+
+5) RemoteAddress cua tung luat sau khi chay lai:
+--- OGK - chan DNS thu cong IPv4 UDP (Protocol=UDP, RemotePort=53,853) ---
+RemoteAddress : {0.0.0.0-116.97.90.123, 116.97.90.125-116.97.90.126, 116.97.90.128-255.255.255.255}
+--- OGK - chan DNS thu cong IPv6 UDP (Protocol=UDP, RemotePort=53,853) ---
+RemoteAddress : ::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+--- OGK - chan DNS thu cong IPv4 TCP (Protocol=TCP, RemotePort=53,853) ---
+RemoteAddress : {0.0.0.0-116.97.90.123, 116.97.90.125-116.97.90.126, 116.97.90.128-255.255.255.255}
+--- OGK - chan DNS thu cong IPv6 TCP (Protocol=TCP, RemotePort=53,853) ---
+RemoteAddress : ::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+6) Get-Content C:\ProgramData\OpenGuardKids\dns_backup.json (phai van giu DNS goc, khong bi ghi de 127.0.0.1):
+{
+    "ifIndex":  7,
+    "name":  "Wi-Fi",
+    "v4":  [
+               "116.97.90.124",
+               "116.97.90.127"
+           ],
+    "v6":  [
+               "::1"
+           ]
+}

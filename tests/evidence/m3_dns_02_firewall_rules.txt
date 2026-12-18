@@ -1,0 +1,9 @@
+﻿=== A2.2 KIEM TRA LUAT TUONG LUA NHOM OPENGUARDKIDS (2026-12-16 20:37:12 +07:00) ===
+
+1) Lenh: Get-NetFirewallRule -Group OpenGuardKids | Format-Table DisplayName, Enabled, Direction, Action
+DisplayName                      Enabled Direction Action
+-----------                      ------- --------- ------
+OGK - chan DNS thu cong IPv4 UDP    True  Outbound  Block
+
+2) Chi tiet giao thuc, cong va dai dia chi bi chan (PortFilter & AddressFilter):
+Rule: OGK - chan DNS thu cong IPv4 UDP | Protocol=UDP | RemotePort=53,853 | RemoteAddress=0.0.0.0-116.97.90.123, 116.97.90.125-116.97.90.126, 116.97.90.128-255.255.255.255

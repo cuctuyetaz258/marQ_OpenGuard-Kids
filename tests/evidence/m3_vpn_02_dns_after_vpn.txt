@@ -1,0 +1,100 @@
+﻿=== A1.2 TRANG THAI DNS & ADAPTER SAU KHI BAT CLOUDFLARE WARP ===
+Thoi gian: 2026-12-16 20:00:46 +07:00
+
+--- warp-cli status ---
+Status update: Connected
+Network: healthy
+
+--- Get-NetAdapter ---
+ifIndex Name                         InterfaceDescription                     Status      
+------- ----                         --------------------                     ------      
+     44 CloudflareWARP               Cloudflare WARP Interface Tunnel         Up          
+     10 Bluetooth Network Connection Bluetooth Device (Personal Area Network) Disconnected
+      7 Wi-Fi                        Intel(R) Wi-Fi 6 AX201 160MHz            Up
+
+--- Get-DnsClientServerAddress | Format-Table InterfaceAlias, AddressFamily, ServerAddresses ---
+InterfaceIndex InterfaceAlias               AddressFamily ServerAddresses                                       
+-------------- --------------               ------------- ---------------                                       
+            44 CloudflareWARP                           2 {127.0.2.2, 127.0.2.3}                                
+            44 CloudflareWARP                          23 {}                                                    
+            13 Local Area Connection* 1                 2 {}                                                    
+            13 Local Area Connection* 1                23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+            11 Local Area Connection* 2                 2 {}                                                    
+            11 Local Area Connection* 2                23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+             7 Wi-Fi                                    2 {127.0.2.2, 127.0.2.3}                                
+             7 Wi-Fi                                   23 {::ffff:127.0.2.2, ::ffff:127.0.2.3}                  
+            10 Bluetooth Network Connection             2 {}                                                    
+            10 Bluetooth Network Connection            23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+             1 Loopback Pseudo-Interface 1              2 {}                                                    
+             1 Loopback Pseudo-Interface 1             23 {fec0:0:0:ffff::1, fec0:0:0:ffff::2, fec0:0:0:ffff::3}
+
+--- Kiem chung song song: Bo loc OGK (127.0.0.1:53) van dang chan, nhung he thong di qua WARP (127.0.2.2) ---
+[A] Hoi thang bo loc OGK (nslookup www.tiktok.com 127.0.0.1):
+Non-authoritative answer:
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  127.0.0.1
+
+Name:    www.tiktok.com
+Addresses:  ::
+	  0.0.0.0
+
+
+[B] Hoi DNS mac dinh cua he thong khi bat WARP (nslookup www.tiktok.com):
+Non-authoritative answer:
+
+Server:  connectivity-check.warp-svc
+Address:  127.0.2.2
+
+Name:    a2047.api1.akamai.net
+Addresses:  23.209.46.10
+	  23.209.46.29
+	  23.209.46.32
+	  23.209.46.20
+	  23.209.46.11
+	  23.209.46.30
+	  23.209.46.21
+	  23.209.46.28
+	  23.209.46.6
+Aliases:  www.tiktok.com
+	  www.tiktok.com.edgesuite.net
+	  shared-global-api-spread.bytewlb.akadns.net
+
+
+[C] Windows Stub Resolver (Resolve-DnsName www.tiktok.com -Type A):
+Name                                         Type TTL IPAddress   
+----                                         ---- --- ---------   
+www.tiktok.com                              CNAME  21             
+www.tiktok.com.edgesuite.net                CNAME  21             
+shared-global-api-spread.bytewlb.akadns.net CNAME  21             
+a2047.api1.akamai.net                           A   1 23.209.46.10
+a2047.api1.akamai.net                           A   1 23.209.46.29
+a2047.api1.akamai.net                           A   1 23.209.46.32
+a2047.api1.akamai.net                           A   1 23.209.46.20
+a2047.api1.akamai.net                           A   1 23.209.46.11
+a2047.api1.akamai.net                           A   1 23.209.46.30
+a2047.api1.akamai.net                           A   1 23.209.46.21
+a2047.api1.akamai.net                           A   1 23.209.46.28
+a2047.api1.akamai.net                           A   1 23.209.46.6
+
+[D] Kiem tra them mien nhom social discord.com (nslookup discord.com 127.0.0.1 vs Resolve-DnsName discord.com):
+Non-authoritative answer:
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  127.0.0.1
+
+Name:    discord.com
+Addresses:  ::
+	  0.0.0.0
+
+Name        Type TTL IPAddress      
+----        ---- --- ---------      
+discord.com    A 264 162.159.137.232
+discord.com    A 264 162.159.138.232
+discord.com    A 264 162.159.128.233
+discord.com    A 264 162.159.135.232
+discord.com    A 264 162.159.136.232
