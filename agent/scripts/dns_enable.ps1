@@ -37,11 +37,23 @@ foreach ($a in $adapters) {
     $saved += [pscustomobject]@{ ifIndex = $a.ifIndex; name = $a.Name; v4 = $v4; v6 = $v6 }
     $upstreams += $v4 | Where-Object { $_ -and $_ -notlike "127.*" }
 }
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false   # PS 5.1: -Encoding UTF8 luôn thêm BOM
 if (-not (Test-Path $backup)) {   # chỉ sao lưu lần đầu, tránh ghi đè bằng 127.0.0.1
-    $saved | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $backup
+    [System.IO.File]::WriteAllText($backup, ($saved | ConvertTo-Json -Depth 4), $utf8NoBom)
+} else {
+    # Chạy lại khi card đã trỏ 127.0.0.1: lấy DNS gốc từ bản sao lưu, KHÔNG rơi về 1.1.1.1/8.8.8.8
+    # (nếu không, tường lửa và upstream_dns.txt sẽ lệch nhau — lỗi 5 trong m3_script_bugs.txt).
+    $fromBackup = foreach ($b in (Get-Content $backup -Raw | ConvertFrom-Json)) {
+        @($b.v4) | Where-Object { $_ -and $_ -notlike "127.*" }
+    }
+    if (@($fromBackup).Count -gt 0) { $upstreams = @($fromBackup) }
 }
-if ($upstreams.Count -eq 0) { $upstreams = @("1.1.1.1", "8.8.8.8") }
-($upstreams | Select-Object -Unique) -join "`n" | Set-Content -Encoding UTF8 $upstreamFile
+if ($upstreams.Count -eq 0) {
+    $upstreams = @("1.1.1.1", "8.8.8.8")
+    Write-Warning "Không tìm thấy DNS gốc; dùng tạm 1.1.1.1, 8.8.8.8 làm upstream."
+}
+$upstreams = @($upstreams | Select-Object -Unique)
+[System.IO.File]::WriteAllText($upstreamFile, ($upstreams -join "`n"), $utf8NoBom)
 Write-Host "DNS gốc đã lưu: $($upstreams -join ', ')"
 
 foreach ($a in $adapters) {
@@ -73,14 +85,42 @@ if ($BlockOutbound53) {
     }
     if ($start -le [uint32]::MaxValue) { $ranges += "$(ConvertTo-IPString ([uint32]$start))-255.255.255.255" }
 
+    # New-NetFirewallRule không nhận "::/0". Thử lần lượt các cách viết "mọi địa chỉ IPv6";
+    # phạm vi đầy đủ trước, 2000::/3 (mọi địa chỉ unicast công cộng) là dự phòng.
+    $ipv6Any = @("::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff", "2000::/3")
+
     Remove-NetFirewallRule -Group "OpenGuardKids" -ErrorAction SilentlyContinue
+    $failed = @()
     foreach ($proto in "UDP", "TCP") {
-        New-NetFirewallRule -DisplayName "OGK - chan DNS thu cong IPv4 $proto" -Group "OpenGuardKids" `
-            -Direction Outbound -Protocol $proto -RemotePort 53,853 -RemoteAddress $ranges -Action Block | Out-Null
-        New-NetFirewallRule -DisplayName "OGK - chan DNS thu cong IPv6 $proto" -Group "OpenGuardKids" `
-            -Direction Outbound -Protocol $proto -RemotePort 53,853 -RemoteAddress "::/0" -Action Block | Out-Null
+        # Mỗi luật một try/catch: một luật lỗi không được làm mất các luật còn lại (lỗi 2).
+        try {
+            New-NetFirewallRule -DisplayName "OGK - chan DNS thu cong IPv4 $proto" -Group "OpenGuardKids" `
+                -Direction Outbound -Protocol $proto -RemotePort 53,853 -RemoteAddress $ranges `
+                -Action Block -ErrorAction Stop | Out-Null
+        } catch { $failed += "IPv4 $proto ($($_.Exception.Message))" }
+
+        $ok6 = $false
+        foreach ($addr in $ipv6Any) {
+            try {
+                New-NetFirewallRule -DisplayName "OGK - chan DNS thu cong IPv6 $proto" -Group "OpenGuardKids" `
+                    -Direction Outbound -Protocol $proto -RemotePort 53,853 -RemoteAddress $addr `
+                    -Action Block -ErrorAction Stop | Out-Null
+                $ok6 = $true
+                if ($addr -ne $ipv6Any[0]) { Write-Warning "Luật IPv6 $proto dùng phạm vi dự phòng $addr." }
+                break
+            } catch { $lastErr = $_.Exception.Message }
+        }
+        if (-not $ok6) { $failed += "IPv6 $proto ($lastErr)" }
     }
-    Write-Host "Đã chặn DNS (53) và DoT (853) tới mọi máy chủ, trừ upstream: $($upstreams -join ', ')"
+
+    $made = @(Get-NetFirewallRule -Group "OpenGuardKids" -ErrorAction SilentlyContinue)
+    Write-Host "Luật tường lửa đã tạo: $($made.Count)/4"
+    $made | ForEach-Object { Write-Host "  - $($_.DisplayName)" }
+    if ($failed.Count -gt 0) {
+        Write-Warning ("KHÔNG tạo được: " + ($failed -join "; ") + ". Không được kết luận đã chặn đủ 53/853.")
+    } else {
+        Write-Host "Đã chặn DNS (53) và DoT (853) qua UDP+TCP, IPv4+IPv6, trừ upstream: $($upstreams -join ', ')"
+    }
 }
 
 if ($DisableBrowserDoH) {

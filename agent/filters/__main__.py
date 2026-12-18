@@ -25,19 +25,22 @@ def main() -> None:
     ap.add_argument("--no-apps", action="store_true", help="Chỉ chạy DNS proxy")
     ap.add_argument("--dry-run", action="store_true", help="Không kết thúc ứng dụng, chỉ báo")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--no-ipv6", action="store_true",
+                    help="Không nghe thêm [::1] (mặc định có, vì dns_enable.ps1 đặt DNS IPv6 = ::1)")
     args = ap.parse_args()
 
     policy = FilterPolicy.from_file(args.policy) if args.policy else default_policy()
     events = None if args.quiet else print_event
     dns = DNSProxy(policy, port=args.port, upstreams=args.upstream,
-                   notice_sink=print_notice, event_sink=events)
+                   notice_sink=print_notice, event_sink=events,
+                   also_ipv6_loopback=not args.no_ipv6)
     dns.start()
     apps = None
     if not args.no_apps:
         apps = AppController(policy, notice_sink=print_notice, event_sink=events,
                              dry_run=args.dry_run)
         apps.start()
-    print(f"OpenGuard Kids filters: DNS 127.0.0.1:{args.port} (upstream {dns.upstreams}), "
+    print(f"OpenGuard Kids filters: DNS {', '.join(dns.listening)} (upstream {dns.upstreams}), "
           f"kiểm soát ứng dụng: {'tắt' if apps is None else 'bật'}. Ctrl+C để dừng.", flush=True)
     try:
         while True:
