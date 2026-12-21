@@ -1,0 +1,71 @@
+% ======================================================================
+%  M1. Luồng gói tin
+%  Phụ trách: TV2.
+%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
+% ======================================================================
+
+\section{M1. Luồng gói tin khi truy cập trang bị chặn và trang được phép}
+
+\subsection{1.1. Đường đi của một truy vấn DNS}
+
+Khi trẻ gõ một tên miền, trình duyệt hỏi DNS Client của Windows. Card mạng được cấu hình dùng DNS \nolinkurl{127.0.0.1}, nên câu hỏi đi tới DNS proxy của OpenGuard Kids. Proxy xét tên miền qua 7 bậc ưu tiên, gặp bậc nào khớp thì dừng, rồi trả lời theo một trong ba nhánh ở Hình 1a.
+
+\begin{figure}
+\centering
+\includegraphics{figures/m1_luong_dns.pdf}
+\caption{Hình 1a. Đường đi của một truy vấn DNS qua bộ lọc và ba nhánh xử lý}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0948}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1724}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3966}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3362}}@{}}
+\toprule
+Nhánh & Ví dụ & Proxy trả lời & Hệ quả \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\textbf{Bị chặn} & \nolinkurl{www.tiktok.com} & \nolinkurl{0.0.0.0} (IPv4) và \nolinkurl{::} (IPv6), TTL 10 giây, ngay tại máy & Trình duyệt không kết nối được; trẻ nhận thông báo lý do chặn \\
+SafeSearch & \nolinkurl{www.google.com} & CNAME \nolinkurl{forcesafesearch.google.com} kèm IP thật của bản an toàn & Kết quả tìm kiếm luôn ở chế độ an toàn \\
+Được phép & \nolinkurl{hcmus.edu.vn} & Chuyển nguyên câu hỏi tới DNS gốc của nhà mạng, trả lại IP thật & Truy cập bình thường; ghi sự kiện \nolinkurl{domain_query} \\
+\end{longtable}
+
+\subsection{1.2. Bắt gói thật bằng Wireshark}
+
+Bật bộ lọc (\texttt{python\ -m\ agent.filters}), bắt gói bằng \nolinkurl{tshark} trên card \emph{Adapter for loopback traffic capture} với bộ lọc \texttt{udp\ port\ 53}, rồi chạy ba lệnh \nolinkurl{nslookup} tới \nolinkurl{127.0.0.1} cho ba tên miền đại diện ba nhánh.
+
+\begin{figure}
+\centering
+\includegraphics{tests/evidence/m1_wireshark.png}
+\caption{Hình 1b. Wireshark: truy vấn và trả lời DNS giữa nslookup và proxy 127.0.0.1:53}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2523}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2710}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4766}}@{}}
+\toprule
+Lệnh & Câu hỏi gửi tới proxy & Proxy trả lời \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{nslookup\ www.tiktok.com} & A và AAAA \nolinkurl{www.tiktok.com} & \nolinkurl{0.0.0.0} và \nolinkurl{::}, trả ngay tại máy, không có gói ra Internet \\
+\texttt{nslookup\ www.google.com} & A và AAAA \nolinkurl{www.google.com} & CNAME \nolinkurl{forcesafesearch.google.com} và \nolinkurl{216.239.38.120} \\
+\texttt{nslookup\ hcmus.edu.vn} & A và AAAA \nolinkurl{hcmus.edu.vn} & \nolinkurl{123.21.32.1} (hỏi hộ DNS nhà mạng); AAAA rỗng vì miền không có IPv6 \\
+\end{longtable}
+
+Ghi chú:
+
+\begin{itemize}
+\tightlist
+\item
+  Bằng chứng: \nolinkurl{m1_wireshark_real.pcap} (18 gói, mở bằng Wireshark với bộ lọc \nolinkurl{dns}) và ảnh \nolinkurl{m1_wireshark.png}.
+\item
+  Mỗi lệnh \nolinkurl{nslookup} còn hỏi thêm \texttt{PTR\ 1.0.0.127.in-addr.arpa} (tên của máy chủ DNS). Proxy trả NXDOMAIN nên \nolinkurl{nslookup} in \texttt{Server:\ UnKnown}; đây là cách \nolinkurl{nslookup} hoạt động, không phải lỗi.
+\item
+  Tệp \nolinkurl{m1_dns_flow.pcap} là bản \textbf{mô phỏng} để minh họa, không dùng làm bằng chứng bắt gói.
+\end{itemize}

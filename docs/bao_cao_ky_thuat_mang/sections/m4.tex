@@ -1,0 +1,116 @@
+% ======================================================================
+%  M4. Độ chính xác và hiệu năng
+%  Phụ trách: 4.1–4.3 (dòng bộ lọc): TV2.
+%   4.3 dòng "Toàn bộ agent": TV1.   4.4: TV3 + TV1.
+%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
+% ======================================================================
+
+\section{M4. Độ chính xác và hiệu năng}
+
+\subsection{4.1. Độ chính xác của bộ lọc}
+
+Chạy \texttt{python\ tests/network/eval\_filter.py\ -\/-live}, gửi truy vấn thật tới \nolinkurl{127.0.0.1:53} với bộ dữ liệu \nolinkurl{tests/fixtures/domains.csv} gồm 50 miền cần chặn, 20 miền giáo dục, 5 miền SafeSearch và 5 miền miễn chặn.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5921}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1974}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1316}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0789}}@{}}
+\toprule
+Chỉ tiêu & Kết quả & Yêu cầu & Đạt \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Chặn đúng miền cần chặn & 50/50 (100\%)* & ≥ 95\% & ✓ \\
+Chặn nhầm miền giáo dục & 0/20 & 0 & ✓ \\
+SafeSearch trả đúng CNAME & 5/5 & --- & ✓ \\
+Miễn chặn (\nolinkurl{tongdai111.vn}, \nolinkurl{chinhphu.vn}\ldots) được phép & 5/5 & --- & ✓ \\
+Số mục trong bảng phân loại \nolinkurl{categories.csv} & 224 & ≥ 200 & ✓ \\
+\end{longtable}
+
+* Chỉ đo trên các miền đã có trong danh sách; xem giới hạn (a) ở mục 3.4.
+
+Bảng phân loại 224 mục gồm: Giáo dục 76, Giải trí 40, Mạng xã hội 38, Trò chơi 37, Không phù hợp (mô phỏng) 20, Chưa phân loại 13. Bằng chứng: \nolinkurl{filter_eval_live.csv}, \nolinkurl{filter_eval_live.md}.
+
+\subsection{4.2. Độ trễ phân giải DNS}
+
+Chạy \nolinkurl{tests/network/measure_dns_latency.py} trên Windows 11, mạng gia đình Viettel, cùng upstream \nolinkurl{1.1.1.1} cho cả hai đường đi; 30 tên miền × 2 vòng = 60 mẫu mỗi đường, hỏi xen kẽ để giảm ảnh hưởng của bộ nhớ đệm; phân vị tính theo nearest-rank.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.4384}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0822}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0822}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0959}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0959}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0959}}
+  >{\centering\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1096}}@{}}
+\toprule
+Đường đi & Mẫu hợp lệ & Lỗi & p50 (ms) & p95 (ms) & TB (ms) & Max (ms) \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Không có bộ lọc & 57 & 3 & 59,8 & 164,5 & 69,5 & 193,9 \\
+Có bộ lọc, miền được phép & 60 & 0 & 62,2 & 264,2 & 171,3 & 2004,1 \\
+Có bộ lọc, miền bị chặn & 60 & 0 & 1,4 & 2,0 & 1,5 & 2,4 \\
+\end{longtable}
+
+Nhận xét:
+
+\begin{itemize}
+\tightlist
+\item
+  Thông thường (p50), bộ lọc chỉ làm chậm thêm \textbf{2,4 ms}; người dùng không nhận ra.
+\item
+  Ở p95 chậm thêm \textbf{99,6 ms}, và trung bình bị kéo lên bởi một mẫu 2004 ms: một gói UDP bị mất trên đường ra Internet, proxy chờ hết 2 giây rồi hỏi lại. Có thể cải thiện bằng cách giảm thời gian chờ hoặc hỏi song song hai upstream.
+\item
+  Miền bị chặn được trả lời ngay tại máy trong khoảng 1,4 ms.
+\end{itemize}
+
+Số liệu thô: \nolinkurl{dns_latency_raw.csv}.
+
+\subsection{4.3. CPU và RAM}
+
+Chạy \nolinkurl{tests/network/measure_filter_resources.py}, lấy 30 mẫu (1 mẫu mỗi giây) bằng \nolinkurl{psutil} trên CPU 8 luồng; lúc cao điểm, 8 luồng gửi liên tục đạt 194 truy vấn mỗi giây.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.4474}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.0789}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1184}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1184}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1184}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1184}}@{}}
+\toprule
+Thành phần, giai đoạn & Mẫu & CPU TB (\%) & CPU max (\%) & RAM TB (MB) & RAM max (MB) \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Bộ lọc, lúc rảnh & 30 & 0,18 & 0,78 & 26,7 & 27,2 \\
+Bộ lọc, cao điểm 194 truy vấn/s & 30 & 5,07 & 8,40 & 27,1 & 27,5 \\
+Toàn bộ agent, lúc rảnh & 30 & \cho{TV1} & \cho{TV1} & \cho{TV1} & \cho{TV1} \\
+Toàn bộ agent, cao điểm & 30 & \cho{TV1} & \cho{TV1} & \cho{TV1} & \cho{TV1} \\
+\end{longtable}
+
+Số liệu thô: \nolinkurl{filter_resources_raw.csv}.
+
+\subsection{4.4. Độ trễ áp dụng chính sách từ Dashboard}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.4304}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1139}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.0759}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1519}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1519}}
+  >{\centering\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.0759}}@{}}
+\toprule
+Thao tác & Yêu cầu & Mẫu & p50 (s) & p95 (s) & Đạt \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Đổi luật thường (chặn/mở miền) & ≤ 60 s & 30 & \cho{TV3+TV1} & \cho{TV3+TV1} & --- \\
+Lệnh khẩn (khóa / mở / +15 phút) & ≤ 5 s & 30 & \cho{TV3+TV1} & \cho{TV3+TV1} & --- \\
+\end{longtable}

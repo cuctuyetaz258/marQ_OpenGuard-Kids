@@ -1,0 +1,52 @@
+% ======================================================================
+%  Phụ lục Kỹ thuật Hệ thống và Mạng (M1–M6) — OpenGuard Kids
+%  Tệp chính: chỉ gồm trang bìa, mục lục và danh sách các phần.
+%  Nội dung từng mục nằm trong sections/.  Biên dịch: xelatex main.tex (2 lần)
+%  hoặc chạy build.ps1.
+% ======================================================================
+\input{preamble}
+
+\begin{document}
+
+% ---------------------------- TRANG BÌA ----------------------------
+\begin{titlepage}
+\centering
+{\sffamily\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\[2pt]
+TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\par}
+\vspace{6mm}
+{\sffamily\normalsize Môn Mạng máy tính\par}
+\vspace{40mm}
+{\sffamily\fontsize{26}{32}\selectfont\bfseries Phụ lục Kỹ thuật\\[2pt] Hệ thống và Mạng\par}
+\vspace{6mm}
+{\sffamily\large Đồ án OpenGuard Kids\par}
+\vspace{4mm}
+{\sffamily M1 – M6: luồng gói tin, phương án lọc, kỹ thuật vượt rào,\\ hiệu năng, chịu lỗi và đồng bộ thời gian\par}
+\vfill
+{\sffamily
+\begin{tabular}{@{}ll@{}}
+\textbf{Giảng viên hướng dẫn:} & ThS. Đỗ Hoàng Cường\\[3pt]
+% Bỏ dấu % ở các dòng dưới và điền thông tin nhóm nếu cần:
+% \textbf{Sinh viên thực hiện:} & Họ tên -- MSSV\\
+% & Họ tên -- MSSV\\
+% & Họ tên -- MSSV\\[3pt]
+\textbf{Mã nguồn:} & \url{https://github.com/cuctuyetaz258/marQ_OpenGuard-Kids}\\
+\end{tabular}\par}
+\vspace{20mm}
+{\sffamily Thành phố Hồ Chí Minh, \the\year\par}
+\end{titlepage}
+
+\tableofcontents
+\vspace{8mm}
+\listoffigures
+\clearpage
+
+% ---------------------------- NỘI DUNG -----------------------------
+\input{sections/tom_tat}  % Tóm tắt kết quả chính
+\input{sections/m1}       % M1. Luồng gói tin
+\input{sections/m2}       % M2. So sánh phương án lọc
+\input{sections/m3}       % M3. Kỹ thuật vượt rào
+\input{sections/m4}       % M4. Độ chính xác và hiệu năng
+\input{sections/m5}       % M5. Khả năng chịu lỗi
+\input{sections/m6}       % M6. Đồng bộ thời gian
+
+\end{document}
