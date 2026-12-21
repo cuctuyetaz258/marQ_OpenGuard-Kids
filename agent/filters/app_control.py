@@ -201,7 +201,7 @@ class AppController:
     def __init__(self, policy: Optional[FilterPolicy] = None, interval: float = 1.0,
                  notice_sink: Optional[NoticeSink] = None, event_sink: Optional[EventSink] = None,
                  device_id: Optional[str] = None, child_id: Optional[str] = None,
-                 dry_run: bool = False):
+                 dry_run: bool = False, username: Optional[str] = None):
         if psutil is None:
             raise RuntimeError("Cần cài psutil: pip install psutil")
         self.policy = policy or default_policy()
@@ -211,6 +211,7 @@ class AppController:
         self.event_sink = event_sink
         self.device_id, self.child_id = device_id, child_id
         self.dry_run = dry_run
+        self.username = username
         self.hashes = HashCache()
         self.originals = OriginalNameCache()
         self.signers = SignerCache({r.publisher for r in self.matcher.db.vpn_signers})
@@ -234,6 +235,12 @@ class AppController:
         alive = set()
         for proc in psutil.process_iter(["pid", "name", "exe", "create_time"]):
             info = proc.info
+            if self.username is not None:
+                try:
+                    if proc.username().casefold()!=self.username.casefold():
+                        continue
+                except (psutil.NoSuchProcess,psutil.AccessDenied):
+                    continue
             key = (info["pid"], info.get("create_time") or 0.0)
             alive.add(key)
             if key in self._seen or info["pid"] in (0, 4, self._own_pid):

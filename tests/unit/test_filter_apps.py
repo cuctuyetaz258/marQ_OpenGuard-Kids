@@ -233,11 +233,14 @@ def test_signer_info_non_windows_returns_none(monkeypatch):
 def _ps_signer(path):
     """CN người ký theo Get-AuthenticodeSignature (bỏ dấu ngoặc kép của PowerShell)."""
     import subprocess
-    out = subprocess.run(
+    result = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
          f"(Get-AuthenticodeSignature -LiteralPath '{path}').SignerCertificate.GetNameInfo('SimpleName', $false)"],
-        capture_output=True, text=True, timeout=60).stdout.strip()
-    return out
+        capture_output=True, text=True, timeout=60)
+    if result.returncode != 0 or not result.stdout.strip():
+        import pytest
+        pytest.skip("PowerShell Authenticode comparator unavailable: " + result.stderr.strip()[:180])
+    return result.stdout.strip()
 
 
 def test_signer_info_python_exe_matches_powershell():

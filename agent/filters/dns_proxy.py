@@ -255,9 +255,22 @@ class DNSProxy:
                 except (OSError, ConnectionError):
                     return
 
-        for server_cls, handler in ((_UDPServer, UDPHandler), (_TCPServer, TCPHandler)):
-            self._serve(server_cls((self.host, self.port), handler))
-        port = self._servers[0].server_address[1]   # cổng thật (kể cả khi port=0)
+        # Bind TCP first: an ephemeral UDP port is not necessarily available for TCP
+        # on Windows. Bind both before starting either listener; retry only port=0.
+        for attempt in range(20 if self.port==0 else 1):
+            tcp = udp = None
+            try:
+                tcp = _TCPServer((self.host,self.port),TCPHandler)
+                port = tcp.server_address[1]
+                udp = _UDPServer((self.host,port),UDPHandler)
+            except OSError:
+                if tcp is not None: tcp.server_close()
+                if udp is not None: udp.server_close()
+                if self.port!=0 or attempt==19: raise
+                continue
+            self._serve(udp)
+            self._serve(tcp)
+            break
         self.listening.append(f"{self.host}:{port}")
         if self.also_ipv6_loopback and self.host == "127.0.0.1":
             try:
@@ -280,6 +293,7 @@ class DNSProxy:
             s.server_close()
         self._servers.clear()
         self._threads.clear()
+        self.listening.clear()
 
 
 class _UDPServer(socketserver.ThreadingUDPServer):
