@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGuard Kids</title><link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark">OG</span><span>OpenGuard <strong>Kids</strong></span></div><button id="logout" class="secondary" hidden>Đăng xuất</button></header>
+<main>
+<div id="message" role="status"></div>
+<section id="login" class="login panel" hidden>
+<h1>Chào mừng phụ huynh</h1><p>Quản lý thời gian và quy tắc sử dụng thiết bị của trẻ.</p>
+<form id="login-form"><label>Tài khoản<input name="username" autocomplete="username" required></label><label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
+</section>
+<div id="workspace" hidden>
+<div class="heading"><div><h1>Gia đình của bạn</h1><p id="greeting"></p></div><form id="child-form" class="inline"><input name="name" aria-label="Tên trẻ" placeholder="Tên hoặc biệt danh" required maxlength="80"><button>Thêm trẻ</button></form></div>
+<nav id="children" aria-label="Chọn trẻ"></nav>
+<section id="details" hidden>
+<div class="heading"><h2 id="child-title"></h2><button id="pair">+ Ghép thiết bị</button></div><div id="pair-code" class="notice" hidden></div>
+<div class="stats"><div class="panel"><span>Thiết bị</span><strong id="device-count">0</strong></div><div class="panel"><span>Lần chặn hôm nay</span><strong id="blocked-count">0</strong></div><div class="panel"><span>Yêu cầu chờ xử lý</span><strong id="pending-count">0</strong></div></div>
+<div class="grid">
+<section class="panel"><h2>Thiết bị</h2><div id="devices"></div></section>
+<section class="panel"><h2>Yêu cầu từ trẻ</h2><div id="requests"></div></section>
+<section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select></div><div class="grid"><div><h3>Ứng dụng</h3><div id="apps"></div></div><div><h3>Tên miền</h3><div id="domains"></div></div></div></section>
+<section class="panel wide"><div class="heading"><h2>Quy tắc sử dụng</h2><span id="version"></span></div><form id="policy-form">
+<div class="grid"><label>Phút / ngày thường<input name="weekday_minutes" type="number" min="0" max="1440" required></label><label>Phút / cuối tuần<input name="weekend_minutes" type="number" min="0" max="1440" required></label></div>
+<h3>Khung giờ được phép</h3><p>Mỗi ô tương ứng 30 phút. Ô xanh là được phép sử dụng.</p><div id="schedule" class="schedule"></div>
+<h3>Nhóm tên miền</h3><div id="categories" class="categories"></div>
+<div class="grid"><label>Tên miền chặn (mỗi dòng một tên)<textarea name="blocked_domains" rows="3"></textarea></label><label>Tên miền cho phép<textarea name="allowed_domains" rows="3"></textarea></label><label>Ứng dụng chặn (.exe)<textarea name="blocked_apps" rows="3"></textarea></label><label>Ứng dụng cho phép (.exe)<textarea name="allowed_apps" rows="3"></textarea></label></div>
+<div class="checks"><label><input name="safesearch" type="checkbox"> SafeSearch</label><label><input name="block_doh" type="checkbox"> Chặn DoH</label></div><label>Lý do thay đổi (trẻ được xem)<input name="reason" maxlength="250" required></label><button>Lưu quy tắc</button></form></section>
+<section class="panel wide"><h2>Lịch sử thay đổi</h2><div id="audit"></div></section>
+</div></section>
+</div>
+</main><footer>OpenGuard Kids · HCMUS · Sử dụng với tài khoản và dữ liệu thử nghiệm.</footer>
+</body></html>

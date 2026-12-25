@@ -1,3 +1,3 @@
-# dashboard/parent
+# Parent dashboard
 
-Cấu hình hạn mức, khung giờ và danh sách chặn. Duyệt yêu cầu, xem báo cáo và nhật ký.
+Giao diện responsive cùng origin với FastAPI: mở / sau khi chạy server. Đăng nhập, ghép nhiều thiết bị, 7x48 khung giờ, nhóm luật, báo cáo, phản hồi và audit. Hướng dẫn tại README gốc.

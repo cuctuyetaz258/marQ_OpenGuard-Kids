@@ -68,17 +68,20 @@ def ask_tcp(name, port):
 @pytest.fixture
 def proxy_env(monkeypatch):
     up = FakeUpstream()
-    port = free_port()
+    port = 0
     notices, events = [], []
     proxy = DNSProxy(default_policy(), port=port, upstreams=["127.0.0.1"],
                      notice_sink=notices.append, event_sink=events.append)
     # Upstream giả không chạy ở cổng 53 nên thay hàm hỏi UDP/TCP cho đúng cổng
     monkeypatch.setattr(proxy, "_ask_udp", lambda server, q: _udp_to(up.port, q))
     monkeypatch.setattr(proxy, "_ask_tcp", lambda server, q: _udp_to(up.port, q))
-    proxy.start()
-    yield proxy, up, port, notices, events
-    proxy.stop()
-    up.sock.close()
+    try:
+        proxy.start()
+        port=int(proxy.listening[0].rsplit(':',1)[1])
+        yield proxy, up, port, notices, events
+    finally:
+        proxy.stop()
+        up.sock.close()
 
 
 def _udp_to(port, q):

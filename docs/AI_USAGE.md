@@ -3,4 +3,5 @@
 | Công cụ | Phần việc | Cách kiểm chứng |
 | --- | --- | --- |
 | ChatGPT / Codex | Tạo khung thư mục ban đầu | Nhóm cần rà lại cấu trúc theo mục 8 của đề trước khi nộp. |
-| Antigravity AI (TV2) | Hỗ trợ triển khai mô-đun lọc DNS (`agent/filters/*`), kiểm soát ứng dụng SHA-256, dữ liệu 224 miền, script đo đạc, phụ lục M1–M6, mô hình STRIDE và tài liệu/slide giải thích | Chạy tự động 24/24 unit & integration test (`pytest`), chạy đánh giá thực tế trên 50+20 miền (đạt 50/50 chặn đúng, 0/20 chặn nhầm), kiểm chứng SafeSearch bằng `nslookup`/`Resolve-DnsName`, đo thực nghiệm độ trễ DNS (60 mẫu), CPU/RAM (30 mẫu) và chịu lỗi upstream (lưu số liệu thô tại `tests/evidence/`). |
+| ChatGPT / Codex | TV1 — Windows Agent, tray, đồng bộ và bộ kiểm thử | Chạy kiểm thử quy tắc và trao đổi HTTPS trên localhost. Phiên Windows tương tác, số đo thật và tích hợp server nhóm chờ nghiệm thu. |
+| ChatGPT / Codex | Tích hợp TV1/TV2, triển khai API, bảo mật, dashboard, test integration và demo tổng hợp | Chạy kiểm thử thật trong workspace, kiểm tra kết quả; nhóm phải đọc code, xác minh lại trên VM và khai báo đóng góp thực tế. |
