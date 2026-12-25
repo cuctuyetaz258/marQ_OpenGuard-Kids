@@ -1,0 +1,37 @@
+% ======================================================================
+%  Tóm tắt kết quả chính
+%  Phụ trách: TV2 tổng hợp; cập nhật khi các mục M4–M6 có số liệu mới.
+%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
+% ======================================================================
+
+\section{Tóm tắt kết quả chính}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Môi trường thử nghiệm:} Windows 11, Python 3.14, mạng gia đình Viettel và mạng Wi-Fi trường; dữ liệu đo từ 30/11 đến 18/12/2026.
+\item
+  \textbf{Tình trạng số liệu:} M1, M2, M3, M4.1--M4.3 (phần bộ lọc) và M5.1 đã đo thật. Các ô \cho{TV1} / \cho{TV3} cần Windows Service (TV1) và Server, Dashboard (TV3), sẽ điền khi ghép hệ thống.
+\item
+  \textbf{Bằng chứng:} mọi tên tệp nhắc trong bài nằm ở thư mục \nolinkurl{tests/evidence/} của kho mã, trừ khi ghi đường dẫn khác.
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3232}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5657}}
+  >{\centering\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1111}}@{}}
+\toprule
+Hạng mục & Kết quả & Mục \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Phương án lọc website & DNS proxy cục bộ tại \nolinkurl{127.0.0.1:53}: không giải mã HTTPS, chặn cả miền con, ép SafeSearch & M2 \\
+Kỹ thuật vượt rào (9 kỹ thuật) & \textbf{Chặn được} 5 · \textbf{Bị vượt} 1 (gõ thẳng IP) · \textbf{Chưa thử} 3 (cần Windows Service) & M3 \\
+Lỗi phát hiện qua thử nghiệm thật & 7 lỗi, đã sửa 6; lỗi còn lại cần Windows Service & M3.3 \\
+Độ chính xác bộ lọc & Chặn đúng 50/50, chặn nhầm 0/20 miền giáo dục, 224 mục phân loại & M4.1 \\
+Độ trễ DNS (p50) & Tăng thêm 2,4 ms; miền bị chặn được trả lời trong 1,4 ms & M4.2 \\
+Tài nguyên bộ lọc & RAM khoảng 27 MB; CPU 0,18\% lúc rảnh, 5,07\% ở 194 truy vấn/giây & M4.3 \\
+Kiểm thử tự động & 45/45 test đạt trên Windows & M3.2.6 \\
+\end{longtable}

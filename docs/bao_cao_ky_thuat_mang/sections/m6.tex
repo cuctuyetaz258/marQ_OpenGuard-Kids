@@ -1,0 +1,23 @@
+% ======================================================================
+%  M6. Đồng bộ thời gian và chống chỉnh đồng hồ
+%  Phụ trách: TV1 (phần so giờ với server: TV3).
+%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
+% ======================================================================
+
+\section{M6. Đồng bộ thời gian và chống chỉnh đồng hồ}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2784}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5773}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1443}}@{}}
+\toprule
+Cơ chế & Cách hoạt động & Trạng thái \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Đồng hồ đơn điệu \nolinkurl{time.monotonic()} & Chỉ tăng, không bị ảnh hưởng khi chỉnh giờ Windows. Bộ đếm thời gian sử dụng (TV1) và bộ chống gửi thông báo dồn dập \nolinkurl{Throttle} của bộ lọc (\nolinkurl{agent/filters/notices.py}) đều dùng đồng hồ này & Đã dùng trong bộ lọc \\
+So giờ với server mỗi heartbeat (60 giây) & Server trả \nolinkurl{server_utc}; nếu giờ máy lệch quá 120 giây, agent ghi cảnh báo và dùng giờ server để kiểm tra khung giờ được phép & \cho{TV1, TV3} \\
+Kiểm chứng: lùi đồng hồ 3 giờ; sai số ≤ ±30 giây/giờ so với đồng hồ bấm tay & --- & \cho{TV1} \\
+\end{longtable}

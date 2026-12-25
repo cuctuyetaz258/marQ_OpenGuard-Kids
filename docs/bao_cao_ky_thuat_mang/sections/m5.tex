@@ -1,0 +1,48 @@
+% ======================================================================
+%  M5. Khả năng chịu lỗi
+%  Phụ trách: 5.1: TV2.   5.2: TV1 + TV3.
+%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
+% ======================================================================
+
+\section{M5. Khả năng chịu lỗi}
+
+\subsection{5.1. Sự cố DNS của bộ lọc}
+
+Đo bằng kịch bản giả lập upstream hỏng (\nolinkurl{fault_dns_upstream.md}), cộng một quan sát trong quá trình thử nghiệm.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2308}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2115}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4135}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1442}}@{}}
+\toprule
+Kịch bản & Mong đợi & Thực tế & Phục hồi \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+DNS gốc thứ nhất chết (\nolinkurl{192.0.2.1} chết, \nolinkurl{1.1.1.1} sống) & Tự chuyển sang DNS dự phòng & Lần 1 mất 2057 ms (chờ hết 2 s rồi chuyển); lần 2--10: 41--56 ms, không lỗi; proxy tự đưa \nolinkurl{1.1.1.1} lên đầu danh sách & Khoảng 2 giây \\
+Mất toàn bộ Internet & Proxy không treo; vẫn chặn được & Miền được phép trả \nolinkurl{SERVFAIL} sau khoảng 4 s (2 DNS × 2 s); miền bị chặn vẫn trả \nolinkurl{0.0.0.0} trong 1,1 ms & Tự hồi phục khi có mạng \\
+Tiến trình bộ lọc bị dừng (quan sát khi thử nghiệm, chưa đo theo kịch bản) & --- & Card mạng vẫn trỏ DNS về \nolinkurl{127.0.0.1} nhưng không còn ai trả lời, nên cả máy mất truy cập web & Chạy lại bộ lọc hoặc \nolinkurl{dns_disable.ps1} \\
+\end{longtable}
+
+\textbf{Nhận xét:} khi bộ lọc dừng, hệ thống ở trạng thái \textbf{đóng khi lỗi} (fail-closed): an toàn cho trẻ nhưng làm mất mạng cả máy. Khi ghép, Windows Service (TV1) cần tự khởi động lại bộ lọc để thời gian mất mạng ngắn nhất.
+
+\subsection{5.2. Kịch bản toàn hệ thống}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2353}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4706}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1471}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1471}}@{}}
+\toprule
+Kịch bản & Mong đợi & Thực tế & Phục hồi \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Mất mạng khi đang đồng bộ sự kiện & Agent vẫn đếm giờ, áp luật từ bộ nhớ cục bộ; có mạng thì gửi lại kèm \nolinkurl{idempotency_key}, không bị đếm trùng & \cho{TV1+TV3} & \cho{TV1+TV3} \\
+Server ngừng hoạt động & Agent không sập, vẫn lọc bình thường; sự kiện xếp hàng chờ & \cho{TV1+TV3} & \cho{TV1+TV3} \\
+Service của agent bị tắt & Windows tự khởi động lại service và proxy \nolinkurl{127.0.0.1:53} & \cho{TV1} & \cho{TV1} \\
+\end{longtable}
