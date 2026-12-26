@@ -39,6 +39,8 @@ MUTED = "#61716d"
 PROGRAM_DATA = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "OpenGuardKids"
 IPC_ADDRESS = ("127.0.0.1", 49723)
 MAX_REPLY = 1 << 20
+ICON_WAIT_SECONDS = 90  # lần đăng nhập đầu, Windows dựng thanh taskbar chậm; phải ngắn hơn TRAY_START_SECONDS
+ICON_TOOLTIP = "OpenGuard Kids đang chạy"
 POPUP_REPEAT_SECONDS = 30  # cùng một thông báo không bật lại dồn dập
 
 
@@ -60,14 +62,35 @@ def _get_idle_seconds() -> float:
     return 0.0
 
 
+def _session_info() -> tuple[int, int] | None:
+    """(trạng thái phiên, cờ khóa) của phiên hiện tại, hỏi Windows qua WTSSessionInfoEx."""
+    wts = ctypes.windll.wtsapi32
+    buffer, size = ctypes.c_void_p(), ctypes.c_ulong()
+    if not wts.WTSQuerySessionInformationW(None, -1, 25, ctypes.byref(buffer), ctypes.byref(size)):
+        return None
+    try:
+        if size.value < 20:
+            return None
+        # WTSINFOEXW: Level (0), đệm (4), SessionId (8), SessionState (12), SessionFlags (16)
+        level, _, _, state, flags = (ctypes.c_long * 5).from_address(buffer.value)
+        return (state, flags) if level == 1 else None
+    finally:
+        wts.WTSFreeMemory(buffer)
+
+
 def _is_workstation_locked() -> bool:
-    """Kiểm tra nhanh màn hình Windows có đang bị khóa không."""
+    """Máy đang khóa, hoặc trẻ đã chuyển sang tài khoản Windows khác.
+
+    Không thể chỉ xem cửa sổ đang mở: khi màn hình khóa của Windows 11 vừa hiện và chưa ai bấm phím,
+    nó cũng là một cửa sổ bình thường (LockApp.exe).
+    """
     if sys.platform != "win32":
         return False
     try:
-        user32 = ctypes.windll.user32
-        hwnd = user32.GetForegroundWindow()
-        return hwnd == 0
+        info = _session_info()
+        if info and info[1] in (0, 1):    # 0: đang khóa, 1: đang mở
+            return info[1] == 0 or info[0] != 0  # trạng thái 0: phiên đang được dùng
+        return ctypes.windll.user32.GetForegroundWindow() == 0
     except Exception:
         return False
 
@@ -100,6 +123,24 @@ def _lock_workstation() -> bool:
         return bool(ctypes.windll.user32.LockWorkStation())
     except Exception:
         return False
+
+
+def _work_area(root) -> tuple[int, int, int, int]:
+    """Vùng màn hình không tính taskbar: (trái, trên, phải, dưới)."""
+    if sys.platform == "win32":
+        try:
+            rect = (ctypes.c_long * 4)()
+            if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, rect, 0):  # SPI_GETWORKAREA
+                return tuple(rect)
+        except Exception:
+            pass
+    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+
+
+def _bottom_right(area, width: int, height: int, gap: int = 12) -> tuple[int, int]:
+    """Góc trên bên trái của cửa sổ khi đặt sát góc dưới bên phải, không tràn ra ngoài màn hình."""
+    left, top, right, bottom = area
+    return max(left, right - width - gap), max(top, bottom - height - gap)
 
 
 class IPCBridge:
@@ -198,6 +239,37 @@ class IPCBridge:
             self.stop_event.wait(1.5)
 
 
+def _pin_icon(tries: int = 10) -> bool:
+    """Windows 11 giấu biểu tượng mới sau dấu ^. Đặt cho biểu tượng này luôn hiện để trẻ thấy (F5).
+
+    Chỉ đặt khi chưa có lựa chọn nào: người dùng đã tự ẩn hay hiện thì giữ nguyên.
+    """
+    try:
+        import winreg
+    except ImportError:
+        return False
+    for attempt in range(tries):
+        if attempt:
+            time.sleep(1)  # Windows ghi mục này chậm hơn lúc biểu tượng hiện ra một chút
+        found = False
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\NotifyIconSettings") as root:
+                names = [winreg.EnumKey(root, i) for i in range(winreg.QueryInfoKey(root)[0])]
+                for name in names:
+                    with winreg.OpenKey(root, name, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+                        values = dict(winreg.EnumValue(key, i)[:2] for i in range(winreg.QueryInfoKey(key)[1]))
+                        if values.get("InitialTooltip") != ICON_TOOLTIP:
+                            continue
+                        found = True
+                        if "IsPromoted" not in values:
+                            winreg.SetValueEx(key, "IsPromoted", 0, winreg.REG_DWORD, 1)
+        except OSError:
+            continue  # Windows 10 không có khóa này, hoặc mục đang được ghi
+        if found:
+            return True
+    return False
+
+
 class TrayIcon:
     """Biểu tượng ở khay hệ thống Windows. Lệnh trong menu được đưa qua ``actions`` cho luồng Tk."""
 
@@ -215,8 +287,8 @@ class TrayIcon:
         draw.line((17, 33, 28, 45, 48, 20), fill="white", width=8, joint="curve")
         return img
 
-    def start(self, timeout: float = 10) -> bool:
-        """Hiện biểu tượng. Trả về False nếu không hiện được trong ``timeout`` giây."""
+    def start(self, timeout: float = ICON_WAIT_SECONDS) -> bool:
+        """Hiện biểu tượng, thử lại tới khi có taskbar. Trả về False nếu quá ``timeout`` giây vẫn chưa hiện."""
         try:
             import pystray
 
@@ -226,7 +298,7 @@ class TrayIcon:
             self.icon = pystray.Icon(
                 "OpenGuardKids",
                 self._image(),
-                "OpenGuard Kids đang chạy",
+                ICON_TOOLTIP,
                 pystray.Menu(
                     item("Mở OpenGuard Kids", "open", default=True),
                     item("Ứng dụng này ghi nhận gì về em?", "privacy"),
@@ -234,14 +306,27 @@ class TrayIcon:
                 ),
             )
             ready = threading.Event()
+            deadline = time.monotonic() + timeout
 
             def setup(icon):
-                icon.visible = True
+                while True:
+                    try:
+                        icon.visible = True
+                        break
+                    except Exception:  # vừa đăng nhập, khay hệ thống chưa sẵn sàng
+                        if time.monotonic() >= deadline:
+                            return
+                    try:
+                        icon._hide()  # Windows có thể báo lỗi dù đã thêm biểu tượng: gỡ đi rồi mới thêm lại
+                    except Exception:
+                        pass
+                    time.sleep(1)
                 ready.set()
                 try:
                     icon.notify("OpenGuard Kids đang hỗ trợ em trên máy này.", "OpenGuard Kids đã khởi động")
                 except Exception:
                     pass  # máy tắt thông báo: biểu tượng vẫn hiện, cửa sổ giới thiệu vẫn mở
+                _pin_icon()
 
             self.icon.run_detached(setup)
             return ready.wait(timeout)
@@ -290,15 +375,19 @@ class ChildTrayUI:
         # Màn hình 1080p phóng 150% chỉ còn cao 720: chừa chỗ cho thanh tiêu đề và taskbar
         width = max(540, self.footer.winfo_reqwidth())
         height = min(640, self.root.winfo_screenheight() - 130)
-        self.root.geometry(f"{width}x{height}")
+        # Mở ở góc dưới bên phải, cạnh khay hệ thống. 16 và 40: viền và thanh tiêu đề của Windows
+        x, y = _bottom_right(_work_area(self.root), width + 16, height + 40)
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
         self.root.minsize(width, 320)
 
         self.refresh()
-        self.root.after(200, self._poll_actions)
+        self._next_refresh = time.monotonic() + self.auto_refresh_ms / 1000
         if show_privacy_on_start:
-            self.root.after(200, self.show_privacy_dialog)
-        if self.auto_refresh_ms > 0:
-            self.root.after(self.auto_refresh_ms, self._tick_refresh)
+            self.actions.put("privacy")
+        # after() của Tk hẹn theo đồng hồ Windows: lùi đồng hồ 3 giờ thì giao diện và lời nhắc đứng 3 giờ.
+        # Nhịp dưới đây chờ bằng đồng hồ đơn điệu nên không bị ảnh hưởng (M6).
+        self._closed = threading.Event()
+        self.root.bind("<<Tick>>", self._tick)
 
     # ------------------------------------------------------------ khung cửa sổ
     def _build_header(self):
@@ -417,7 +506,19 @@ class ChildTrayUI:
                 handlers[self.actions.get_nowait()]()
         except queue.Empty:
             pass
-        self.root.after(200, self._poll_actions)
+
+    def _tick(self, _event=None):
+        self._poll_actions()
+        if self.auto_refresh_ms > 0 and time.monotonic() >= self._next_refresh:
+            self._next_refresh = time.monotonic() + self.auto_refresh_ms / 1000
+            self.refresh()
+
+    def _metronome(self):
+        while not self._closed.wait(0.2):
+            try:
+                self.root.event_generate("<<Tick>>", when="tail")
+            except (tk.TclError, RuntimeError):  # cửa sổ đã đóng
+                return
 
     # ------------------------------------------------------------ hộp thoại
     def _popup(self, title: str, message: str, color: str = GREEN):
@@ -505,6 +606,12 @@ class ChildTrayUI:
         tk.Button(
             win, text="Em đã hiểu", bg=GREEN, fg="white", relief="flat", padx=20, pady=6, command=win.destroy
         ).pack(pady=16)
+        # Đặt bên trái cửa sổ chính để không che nội dung
+        win.update_idletasks()
+        left, top, _, bottom = _work_area(self.root)
+        area = (left, top, self.root.winfo_x(), bottom)
+        x, y = _bottom_right(area, win.winfo_reqwidth() + 16, win.winfo_reqheight() + 40)
+        win.geometry(f"+{x}+{y}")
         return win
 
     def show_emergency_dialog(self):
@@ -572,12 +679,6 @@ class ChildTrayUI:
             else:
                 msg = f"Em còn {max(1, int(w // 60))} phút sử dụng máy hôm nay."
             show("Nhắc nhở thời gian", msg, AMBER)
-
-    def _tick_refresh(self):
-        try:
-            self.refresh()
-        finally:
-            self.root.after(self.auto_refresh_ms, self._tick_refresh)
 
     def refresh(self):
         view = self.get_child_view() or {}
@@ -654,12 +755,26 @@ class ChildTrayUI:
                 self._line(card, "   " + line)
 
     def run(self):
-        self.root.mainloop()
+        threading.Thread(target=self._metronome, daemon=True).start()
+        try:
+            self.root.mainloop()
+        finally:
+            self._closed.set()
 
 
 def main():
     actions: queue.Queue[str] = queue.Queue()
     bridge = IPCBridge()
+    icon = TrayIcon(actions)
+    # Chờ biểu tượng trước rồi mới mở cửa sổ, để cửa sổ không bị đơ trong lúc chờ
+    if sys.platform == "win32" and not icon.start():
+        icon.stop()
+        messagebox.showerror(
+            "OpenGuard Kids",
+            "Không hiện được biểu tượng ở khay hệ thống nên ứng dụng sẽ dừng.\n"
+            "Hãy cài đủ thư viện trong agent/requirements.txt rồi mở lại.",
+        )
+        sys.exit(1)
     ui = ChildTrayUI(
         get_child_view=bridge.get_child_view,
         on_request_more_time=lambda _msg: bridge.enqueue_request("more_time"),
@@ -667,16 +782,7 @@ def main():
         show_privacy_on_start=True,
         actions=actions,
     )
-    icon = TrayIcon(actions)
     if sys.platform == "win32":
-        if not icon.start():
-            icon.stop()
-            messagebox.showerror(
-                "OpenGuard Kids",
-                "Không hiện được biểu tượng ở khay hệ thống nên ứng dụng sẽ dừng.\n"
-                "Hãy cài đủ thư viện trong agent/requirements.txt rồi mở lại.",
-            )
-            sys.exit(1)
         ui.hide_to_tray_on_close()
     bridge.start()
     try:

@@ -226,3 +226,19 @@ def test_seed_and_server_use_the_same_database(monkeypatch, tmp_path):
         assert str(app.state.db.engine.url.database) == str(tmp_path / "a.sqlite")
     finally:
         app.state.db.engine.dispose()
+
+
+def test_moving_the_clock_back_is_reported_once_and_adds_no_time(tmp_path, monkeypatch):
+    lab = Lab(tmp_path)
+    lab.desktop()
+    lab.agent.heartbeat()
+    before = lab.desktop()["remaining"]
+    real = time.time
+    monkeypatch.setattr("runtime.time.time", lambda: real() - 3 * 3600)
+    assert lab.desktop()["remaining"] <= before
+    monkeypatch.undo()                    # server và agent chung tiến trình: trả lại giờ trước khi gọi server
+    lab.agent.heartbeat()
+    lab.agent.heartbeat()
+    found = [a for a in lab.web.get(f"/parent/children/{lab.child}/audit").json() if a["action"] == "clock_skew"]
+    assert len(found) == 1
+    assert found[0]["actor"] == "device" and abs(found[0]["new"]["seconds"] + 3 * 3600) <= 2

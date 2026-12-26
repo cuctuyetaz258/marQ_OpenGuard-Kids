@@ -2,7 +2,7 @@
 .SYNOPSIS
   Bật server OpenGuard Kids trên máy lab. 1_BAT_SERVER.bat gọi tệp này.
 .DESCRIPTION
-  Lần đầu: cài thư viện, tạo chứng chỉ TLS và khóa mã hóa, đặt mật khẩu phụ huynh. Lần sau chỉ bật server.
+  Lần đầu: cài thư viện, tạo chứng chỉ TLS và khóa mã hóa, đặt tên đăng nhập và mật khẩu phụ huynh. Lần sau chỉ bật server.
   Khóa nằm trong .lab-tls, dữ liệu nằm trong openguard.sqlite; cả hai không đưa lên Git.
 #>
 $ErrorActionPreference = "Stop"
@@ -52,17 +52,18 @@ if ($cert.NotAfter -lt (Get-Date)) {
     Stop-Here "Chứng chỉ lab đã hết hạn. Xóa .lab-tls\server.pem và .lab-tls\server.key (GIỮ master.key), mở lại tệp này, rồi cài lại Agent."
 }
 
-$hasParent = "import sys; from server.models import Database, default_db_path, rows; c = Database(default_db_path()).engine.connect(); sys.exit(0 if rows(c, 'SELECT id FROM parents') else 1)"
-& $python -c $hasParent
-while ($LASTEXITCODE -ne 0) {
-    Step "Đặt mật khẩu cho tài khoản phụ huynh 'parent'"
-    & $python -m server.seed parent
-    if ($LASTEXITCODE -notin 0, 2) { Stop-Here "Không tạo được tài khoản phụ huynh." }   # 2: mật khẩu quá ngắn, hỏi lại
-    & $python -c $hasParent
+$listParents = "from server.models import Database, default_db_path, rows; c = Database(default_db_path()).engine.connect(); print(', '.join(r['username'] for r in rows(c, 'SELECT username FROM parents ORDER BY username')))"
+$parents = & $python -c $listParents
+if ($LASTEXITCODE -eq 0 -and -not $parents) {
+    Step "Tạo tài khoản phụ huynh"
+    & $python -m server.seed
+    if ($LASTEXITCODE -ne 0) { Stop-Here "Không tạo được tài khoản phụ huynh." }
+    $parents = & $python -c $listParents
 }
+if (-not $parents) { Stop-Here "Không đọc được danh sách tài khoản phụ huynh." }
 
 Step "Server đang chạy tại $url"
-Write-Host "Đăng nhập bằng tài khoản 'parent'. Trình duyệt cảnh báo chứng chỉ vì đây là chứng chỉ tự ký của phòng lab: chọn tiếp tục."
+Write-Host "Tên đăng nhập: $parents. Trình duyệt cảnh báo chứng chỉ vì đây là chứng chỉ tự ký của phòng lab: chọn tiếp tục."
 Write-Host "GIỮ NGUYÊN cửa sổ này. Bấm Ctrl + C hoặc đóng cửa sổ là tắt server." -ForegroundColor Yellow
 Start-Job { Start-Sleep 4; Start-Process $using:url } | Out-Null
 & $python -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls\server.pem --ssl-keyfile .lab-tls\server.key --log-level warning

@@ -75,6 +75,13 @@ def load_upstreams(path: Path = UPSTREAM_FILE) -> list[str]:
     return servers or list(FALLBACK_UPSTREAMS)
 
 
+def _stamp(path: Path) -> Optional[int]:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 class DNSProxy:
     def __init__(self, policy: Optional[FilterPolicy] = None, host: str = "127.0.0.1",
                  port: int = 53, upstreams: Optional[Iterable[str]] = None,
@@ -89,6 +96,8 @@ class DNSProxy:
         self.also_ipv6_loopback = also_ipv6_loopback
         self.listening: list[str] = []
         self.upstreams = list(upstreams) if upstreams else load_upstreams()
+        self._watch_upstreams = not upstreams   # chỉ theo dõi tệp khi không chỉ định DNS gốc
+        self._upstream_stamp = _stamp(UPSTREAM_FILE)
         self.timeout = timeout
         self.notice_sink = notice_sink
         self.event_sink = event_sink
@@ -179,6 +188,10 @@ class DNSProxy:
     # ================================================================ chuyển tiếp lên DNS thật
     def forward(self, query: bytes, via_tcp: bool = False, raw: bool = False) -> Optional[bytes]:
         """Gửi câu hỏi tới lần lượt từng upstream cho tới khi có trả lời."""
+        if self._watch_upstreams and (stamp := _stamp(UPSTREAM_FILE)) != self._upstream_stamp:
+            # dns_enable.ps1 vừa ghi DNS gốc mới. Không đọc lại thì tường lửa của chính nó chặn DNS cũ
+            # và cả máy mất phân giải tên miền cho tới khi service khởi động lại.
+            self._upstream_stamp, self.upstreams = stamp, load_upstreams(UPSTREAM_FILE)
         for server in list(self.upstreams):
             try:
                 reply = (self._ask_tcp if via_tcp else self._ask_udp)(server, query)

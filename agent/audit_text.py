@@ -94,6 +94,7 @@ def describe(entry) -> tuple:
         "add_time": f"{actor} cho em thêm 15 phút",
         "erase": f"{actor} xóa dữ liệu trên máy này",
         "erase_child": f"{actor} xóa toàn bộ dữ liệu của em",
+        "clock_skew": "Giờ trên máy bị lệch so với giờ thật. Thời gian dùng máy vẫn tính đúng",
         "uninstall": f"{actor} gỡ OpenGuard Kids khỏi một máy",
         "revoke": f"{actor} ngừng dùng ứng dụng trên một máy",
         "respond": f"{actor} {'đồng ý' if new.get('approved') else 'chưa đồng ý'} cho em thêm 15 phút",

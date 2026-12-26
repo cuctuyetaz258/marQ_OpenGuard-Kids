@@ -10,6 +10,10 @@ from emergency import EMERGENCY_CALL_SECONDS, is_emergency_process
 from screen_time import tick
 from sync import Remote, RemoteError, verify, verify_command
 
+TRAY_START_SECONDS = 120  # chờ biểu tượng khay lúc mới bật; phải dài hơn ICON_WAIT_SECONDS của tray
+TRAY_REOPEN_SECONDS = 4  # mất biểu tượng khay chừng này thì nhờ Windows mở lại, mỗi lần cách nhau 5 giây
+TRAY_LOST_SECONDS = 15    # đã kết nối rồi mới mất; đủ dài để không dừng nhầm lúc chuyển tài khoản Windows
+
 
 class Agent:
     def __init__(self, folder, config):
@@ -19,6 +23,7 @@ class Agent:
         self.last = None
         self.locked = False
         self.seen = 0
+        self.next_reopen = 0
         self.clock_alert = False
         self.call_since = None  # lúc bắt đầu hoãn khóa cho cuộc gọi khẩn cấp
         self.anchor = max(time.time(), self.cache.get("clock", 0))
@@ -49,15 +54,33 @@ class Agent:
     def visible(self):
         return bool(self.seen and time.monotonic() - self.seen <= 5 and not self.stop.is_set())
 
+    def tray_lost(self, started):
+        """Không còn biểu tượng khay thì service phải tự dừng (F5). Lúc mới bật được chờ lâu hơn."""
+        return time.monotonic() - (self.seen or started) > (TRAY_LOST_SECONDS if self.seen else TRAY_START_SECONDS)
+
+    def tray_needs_reopen(self):
+        """Khay đang chạy mà biến mất (trẻ tắt trong Task Manager, hoặc bị lỗi): thử mở lại trước khi service dừng."""
+        now = time.monotonic()
+        if not self.seen or now - self.seen < TRAY_REOPEN_SECONDS or now < self.next_reopen:
+            return False
+        self.next_reopen = now + 5
+        return True
+
     def _effective_policy_dict(self):
         """Trả về (policy_dict, is_expired). Đồng nhất fallback về default_policy() (F1)."""
         from filters.policy import default_policy
 
         envelope = self.cache.get("policy")
         if envelope:
-            p = verify(envelope, self.config["hmac_key"])
-            if self.now() <= p["expires_at"]:
-                return p, False
+            try:
+                p = verify(envelope, self.config["hmac_key"])
+                if self.now() <= p["expires_at"]:
+                    return p, False
+            except (ValueError, KeyError, TypeError):
+                # Bản lưu trên máy bị sửa: bỏ đi, dùng mặc định an toàn và tải lại ở nhịp sau
+                logging.error("Cached policy failed verification; dropped")
+                with self.cache.transaction():
+                    self.cache.db.execute("DELETE FROM kv WHERE k='policy'")
         fallback = default_policy()
         fallback.server_host = self.remote.url.hostname
         d = fallback.to_dict()
@@ -187,16 +210,17 @@ class Agent:
                 if now - self.call_since < EMERGENCY_CALL_SECONDS:
                     result["lock"] = False
 
-            if expired and not result["reason"]:
+            # Máy vừa cài, chưa tải được quy tắc lần nào: vẫn dùng mặc định an toàn nhưng không báo "hết hạn"
+            if expired and self.cache.get("policy") and not result["reason"]:
                 result["reason"] = "Quy định đã hết hạn — áp dụng quy định mặc định an toàn."
                 result["author"] = "hệ thống"
 
             self.last, self.locked = now, bool(packet["locked"])
-            skew = abs(time.time() - self.now())
-            if skew > 120 and not self.clock_alert:
-                logging.warning("Local clock differs from reference by %d seconds", int(skew))
-                self.cache.put("clock_alert_seconds", int(skew))
-            self.clock_alert = skew > 120
+            skew = int(time.time() - self.now())  # âm: đồng hồ máy bị chỉnh lùi
+            if abs(skew) > 120 and not self.clock_alert:
+                logging.warning("Local clock differs from reference by %d seconds", skew)
+                self.cache.put("clock_alert_seconds", skew)  # gửi ở nhịp heartbeat sau, mất mạng thì giữ lại
+            self.clock_alert = abs(skew) > 120
             self.cache.put("clock", self.now())
             block = self.cache.get("block")
             if block and not result["reason"]:
@@ -259,6 +283,7 @@ class Agent:
                     self.cache.put("refresh", auth["refresh_token"])
         access = token["value"]
         old = self.cache.get("policy", {}).get("policy", {}).get("version", 0)
+        skew = self.cache.get("clock_alert_seconds", 0)
         reply = self.remote.call(
             "/heartbeat",
             {
@@ -266,10 +291,13 @@ class Agent:
                 "policy_version": old,
                 "used_seconds": self.cache.get("usage", {}).get("used", 0),
                 "status": "visible",
+                "clock_skew_seconds": skew,
             },
             access,
         )
         with self.cache.transaction():
+            if skew:
+                self.cache.put("clock_alert_seconds", 0)
             if "server_time" in reply:
                 self.anchor, self.start = float(reply["server_time"]), time.monotonic()
                 self.cache.put("clock", self.now())

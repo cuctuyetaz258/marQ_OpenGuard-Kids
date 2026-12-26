@@ -1,87 +1,25 @@
-# Windows Agent · TV1
+# Agent trên máy của trẻ
 
-Agent gồm dịch vụ Windows và biểu tượng khay trong phiên của trẻ. Dịch vụ quản lý luật, quota và SQLite. Tray hiển thị tác giả, lý do, báo cáo và gửi yêu cầu. Khi vắng tray quá 5 giây sau lần kết nối đầu tiên, dịch vụ dừng. Khi khởi động, dịch vụ dành tối đa 30 giây để tray kết nối.
+Agent gồm hai phần: **service** (quyền SYSTEM) tính giờ, lọc và đồng bộ; **ứng dụng khay** (quyền của trẻ) hiện thời gian còn lại, quy tắc, lý do bị chặn và gửi yêu cầu. Khay bị tắt thì service tự mở lại; quá 15 giây không mở lại được thì service tự dừng, để không giám sát mà trẻ không biết.
 
-## Chạy kiểm thử từ thư mục gốc
+## Cài
 
-```powershell
-python -m pip install -r agent/requirements.txt
-python -m unittest discover -s tests/unit -p test_member1.py -v
-python -m pip install cryptography
-python -m unittest discover -s tests/integration -p test_agent_tls.py -v
-```
-
-## Ghép thiết bị trong phòng lab
-
-Cần Python x64 từ 3.11 có Tk, các gói trong `agent/requirements.txt` (pywin32, pystray, pillow...), một tài khoản Windows standard cho trẻ, và server thực hiện giao thức bên dưới. Đặt mã dịch vụ và Python ở vị trí chỉ administrator được ghi, ví dụ dưới Program Files. Đường dẫn mạng và chứng chỉ dưới đây là ví dụ. Dùng chứng chỉ máy chủ ở dạng PEM, một chứng chỉ trong file, đúng tên máy chủ.
-
-### Cài bằng `2_CAI_MAY_TRE.bat`
-
-Cách dùng nằm trong [README chính](../README.md). Tệp này gọi `agent/scripts/install.ps1`; khi cần tham số, chạy trực tiếp trong PowerShell quản trị:
+Cách thông thường ở [README chính](../README.md). Khi cần tham số, chạy trong PowerShell quản trị:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -ChildAccount Child -DnsPort 15353 -EnableAppEnforcement
 ```
 
-Script chép `agent/` vào `C:\Program Files\OpenGuardKids` kèm môi trường Python riêng, để trẻ đọc được nhưng không sửa được mã mà service chạy bằng quyền SYSTEM. Khi trẻ đăng nhập, hai tác vụ của Windows mở biểu tượng khay (quyền của trẻ) và bật service (quyền SYSTEM). Service không đặt tự khởi động cùng Windows, vì nó tự dừng nếu sau 30 giây không thấy biểu tượng khay.
+Script chép agent và một bản Python riêng vào `C:\Program Files\OpenGuardKids`, trẻ đọc được nhưng không sửa được. Tài khoản của trẻ phải là tài khoản standard. Dùng `-DnsPort 53` nếu sẽ bật lọc web cho cả máy.
 
-### Gỡ cài đặt
+## Gỡ
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
 ```
 
-Phải nhập tài khoản và mật khẩu phụ huynh. Server kiểm tra mật khẩu (sai 5 lần thì khóa 15 phút), thu hồi thiết bị và ghi "Gỡ OpenGuard Kids khỏi máy của trẻ" vào nhật ký. Sai mật khẩu hoặc không gặp được server thì máy không bị thay đổi gì. Mật khẩu không được lưu trên máy của trẻ.
+Cần đúng mật khẩu phụ huynh và server đang chạy; việc gỡ được ghi vào nhật ký. Nếu server không còn dữ liệu của máy, gỡ tay trong PowerShell quản trị: chạy `agent\scripts\dns_disable.ps1`, `python agent/service.py stop`, `python agent/service.py remove`, xóa hai tác vụ `OpenGuardKids*` trong Task Scheduler, rồi xóa `C:\Program Files\OpenGuardKids` và `C:\ProgramData\OpenGuardKids`.
 
-Đây là quy trình gỡ hợp pháp, không phải cơ chế chống gỡ: người có quyền Administrator vẫn dừng và gỡ service được bằng công cụ của Windows. Vì vậy tài khoản của trẻ phải là tài khoản standard. Nếu server không còn dữ liệu của máy này, gỡ tay bằng các lệnh: `agent\scripts\dns_disable.ps1` (nếu đã bật DNS toàn máy), `python agent/service.py stop`, `python agent/service.py remove`, `Unregister-ScheduledTask -TaskName OpenGuardKids*`, rồi xóa `C:\Program Files\OpenGuardKids` và `C:\ProgramData\OpenGuardKids`.
+## Khi mất kết nối
 
-### Cài từng bước (khi cần tìm lỗi)
-
-Trong PowerShell quản trị, ở bản đầu tiên trên máy sạch, sửa tên tài khoản và đường dẫn PEM cho đúng máy thử:
-
-```powershell
-$childAccount = "$env:COMPUTERNAME\Child"
-$agentData = Join-Path $env:ProgramData OpenGuardKids
-New-Item -Type Directory -Force -Path $agentData | Out-Null   # có thể đã có sẵn từ script DNS của TV2
-icacls $agentData /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "${childAccount}:(OI)(CI)RX"
-if ($LASTEXITCODE) { throw 'ACL failed' }
-$agentPrivate = New-Item -Type Directory -Force -Path (Join-Path $agentData private)
-icacls $agentPrivate.FullName /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
-if ($LASTEXITCODE) { throw 'Private ACL failed' }
-Copy-Item .\.lab-tls\server.pem $agentPrivate.FullName   # tệp do server.lab_tls tạo
-python agent/enroll.py https://localhost:8443   # đổi thành địa chỉ server của nhóm
-python agent/service.py install
-```
-
-Đăng nhập phiên của trẻ và chạy `python agent/tray.py`. Từ cửa sổ quản trị chạy `python agent/service.py start`. Tray tiếp tục kết nối trong khi chờ dịch vụ. Khi đóng cửa sổ bằng nút X, biểu tượng còn ở khay. Nhấp biểu tượng để mở lại. Nếu không hiện được biểu tượng, tray tự thoát và service tự dừng. Cổng DNS mặc định là 15353, vì UDP 5353 bị mDNS của Windows giữ (WinError 10013). Windows tự xử lý màn hình khóa và việc đăng nhập lại. Lệnh unlock gỡ yêu cầu khóa của phụ huynh. Hạn mức và lịch vẫn áp dụng. Để gỡ dịch vụ, dùng `python agent/service.py stop` rồi `python agent/service.py remove`.
-
-## Giao thức đề xuất để tích hợp với TV3
-
-| Điểm kết nối | Dữ liệu agent sử dụng |
-| --- | --- |
-| POST /enroll | Mã 8 ký tự và fingerprint. Phản hồi gồm device_id, child_id, refresh_token và hmac_key dạng hex. |
-| POST /auth/refresh | Gửi device_id và refresh_token. Nhận access_token, expires_in tính bằng giây, tùy chọn refresh_token mới. |
-| POST /heartbeat | Gửi device_id, policy_version, used_seconds, status. Nhận policy_version, server_time (Unix giây), commands và child_view. Dữ liệu child_view lấy cùng nguồn báo cáo của dashboard, gồm summary dạng chuỗi, responses và history dạng danh sách chuỗi. |
-| GET /policy | Trả envelope gồm policy và signature. policy gồm id, version, author, reason, weekday_minutes, weekend_minutes, slots và expires_at (Unix giây). slots gồm 7 chuỗi 48 ký tự 0/1 theo giờ địa phương, bắt đầu từ thứ Hai. |
-| POST /events và /requests | Body gồm items, mỗi mục chứa id và data. Agent gửi Idempotency-Key và chỉ xóa mục khi accepted_ids có đúng id. Server phải ghi id và dữ liệu trong cùng giao dịch. |
-| WSS /commands | Sau khi kiểm tra chứng chỉ, frame đầu mang access_token. Server gửi id và type (lock, unlock, add_15 hoặc erase). Agent trả ack chứa id sau khi ghi thay đổi. |
-
-Chữ ký là HMAC-SHA256 dạng hex trên JSON UTF-8 của policy, sắp khóa, giữ nguyên Unicode, dùng dấu phẩy và hai chấm liền. TV2 gọi `Agent.report_block(kind, subject, author, reason)` từ bộ lọc trong cùng tiến trình. Giao diện đọc lý do và tác giả ở lần cập nhật kế tiếp.
-
-**Quyết định cần nhóm xác nhận.** Khi luật hết hạn, agent hiển thị thông báo và cho phép sử dụng máy. Máy chủ chọn expires_at. Đồng hồ quota dùng monotonic trong phiên, đối chiếu giờ server theo heartbeat và lưu mốc giờ trong SQLite để hạn chế lùi giờ khi khởi động lại. Khi giờ hệ thống lệch quá 120 giây so với mốc tham chiếu, agent ghi độ lệch vào cache và log.
-
-## Nghiệm thu và quay demo
-
-| Mục | Thao tác và bằng chứng cần giữ |
-| --- | --- |
-| M4 | Lấy PID của service và tray. Chạy `python agent/measure.py idle.csv idle SERVICE_PID TRAY_PID` khi rảnh và lặp lại với `peak.csv peak` khi xử lý sự kiện. Mỗi lần thu 30 mẫu mỗi tiến trình. |
-| M5 | Khi ngắt mạng và khi dừng server, kiểm tra quota tiếp tục chạy. Tạo yêu cầu rồi nối lại, đối chiếu đúng một bản ghi. Khởi động lại service, đối chiếu quota và hàng đợi đã lưu. Ghi thời điểm, kết quả thực tế và thời gian phục hồi từng ca. |
-| M6 | Dùng đồng hồ bấm tay độc lập trong một giờ hoạt động, so chênh lệch với used_seconds. Thử khóa, idle trên 5 phút và lùi đồng hồ 3 giờ riêng. Ghi sai số, mục tiêu tối đa 30 giây/giờ. |
-| Video | Quay biểu tượng khay, lý do chặn do TV2 trả về, cảnh báo quota, ân hạn và thao tác xin thêm giờ. Ghép cảnh phụ huynh duyệt từ TV3 với cảnh nhận phản hồi của trẻ. Tổng video nhóm 5–7 phút. |
-
-Các phép đo trên máy trẻ, tích hợp TV2/TV3 và video cần bản triển khai của nhóm cùng một phiên Windows tương tác trên máy thử.
-
-
-## TV1 + TV2 integration
-
-See root README and docs/PROTOCOL.md for implemented contract. Enrollment accepts --enable-filters --dns-port 15353 and --lab-username COMPUTER\Child. Use --enable-app-enforcement only on an isolated consenting test account. New enrollment stores identity in device.dpapi protected by machine DPAPI and private ACL.
+Agent dùng quy tắc đã lưu trong 7 ngày. Hết hạn, hoặc bản lưu bị sửa, thì dùng quy tắc mặc định: 2 giờ ngày thường, 3 giờ cuối tuần, bộ lọc vẫn chạy. Giao thức với server: [PROTOCOL.md](../docs/PROTOCOL.md).

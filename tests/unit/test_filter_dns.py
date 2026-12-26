@@ -70,3 +70,20 @@ def test_canary_nxdomain_and_malformed_packet():
     assert not notices, "không làm phiền trẻ vì truy vấn nền của trình duyệt"
     bad = struct.pack("!HHHHHH", 1, 0x0100, 1, 0, 0, 0) + b"\x05ab"
     assert dm.get_rcode(p.handle(bad)) == dm.RCODE_FORMERR
+
+
+def test_running_proxy_picks_up_the_upstream_written_by_dns_enable(tmp_path, monkeypatch):
+    """Bật bộ lọc khi service đang chạy: phải hỏi DNS gốc mới, không hỏi tiếp 1.1.1.1 đã bị chặn."""
+    from agent.filters import dns_proxy
+    saved = tmp_path / "upstream_dns.txt"
+    monkeypatch.setattr(dns_proxy, "UPSTREAM_FILE", saved)
+    monkeypatch.setattr(dns_proxy, "load_upstreams", lambda path=saved, _f=dns_proxy.load_upstreams: _f(path))
+    asked = []
+    p = DNSProxy(default_policy(), port=0)
+    p._ask_udp = lambda server, query: asked.append(server) or fake_upstream_reply(query)
+    query = dm.build_query("example.com", dm.QTYPE_A)
+    p.forward(query)
+    saved.write_text("192.0.2.53\n192.0.2.54", encoding="utf-8")
+    p.forward(query)
+    p.forward(query)
+    assert asked == ["1.1.1.1", "192.0.2.53", "192.0.2.53"]

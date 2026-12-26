@@ -1,5 +1,4 @@
 """API integration scenarios using an isolated synthetic database."""
-import os
 import sys
 import tempfile
 import time
@@ -14,7 +13,7 @@ sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT/"agent"))
 from server.main import create_app
 from server.models import run
-from server.security import password_hash,sign
+from server.security import password_hash
 from sync import verify,verify_command
 
 class Product(unittest.TestCase):

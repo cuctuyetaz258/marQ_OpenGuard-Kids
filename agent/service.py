@@ -1,6 +1,7 @@
 """SCM entry point and authenticated, JSON-only desktop IPC."""
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -17,6 +18,18 @@ from device_identity import load_identity
 
 ROOT = Path(os.environ["ProgramData"]) / "OpenGuardKids"
 ADDRESS = ("127.0.0.1", 49723)
+
+
+def reopen_tray():
+    """Chạy lại tác vụ do register_tray.ps1 tạo: khay mở trong phiên của trẻ, bằng quyền của trẻ.
+
+    Trẻ đã đăng xuất thì Windows từ chối, và service tự dừng như bình thường.
+    """
+    subprocess.Popen(
+        [str(Path(os.environ["SystemRoot"]) / "System32" / "schtasks.exe"), "/run", "/tn", "OpenGuardKidsVisibleTray"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
 
 
 class KidsService(win32serviceutil.ServiceFramework):
@@ -53,8 +66,10 @@ class KidsService(win32serviceutil.ServiceFramework):
                                 dry_run=not bool(config.get('enable_app_enforcement',False)))
         try:
             while not self.halt.wait(.5):
-                if not workers[0].is_alive() or time.monotonic()-(agent.seen or started) > (5 if agent.seen else 30):
+                if not workers[0].is_alive() or agent.tray_lost(started):
                     break
+                if agent.tray_needs_reopen():
+                    reopen_tray()
                 if config.get('enable_filters',False):
                     filters.update()
         finally:

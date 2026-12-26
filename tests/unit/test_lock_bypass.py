@@ -80,3 +80,22 @@ def test_tray_reports_the_lock_once(monkeypatch, tmp_path):
     bridge.stop_event.wait = lambda _t: len(sent) == 3 and bridge.stop_event.set()
     bridge._loop()
     assert [p["lock_applied"] for p in sent] == [False, True, False]
+
+
+@pytest.mark.parametrize("info, window, locked", [
+    ((0, 1), 5, False),   # đang dùng
+    ((0, 0), 5, True),    # màn hình khóa Windows 11 vừa hiện: vẫn có cửa sổ LockApp.exe
+    ((4, 1), 5, True),    # trẻ đã chuyển sang tài khoản khác
+    (None, 0, True),      # Windows không trả lời: xem cửa sổ như trước
+    (None, 5, False),
+])
+def test_lock_screen_is_detected_before_any_key_is_pressed(monkeypatch, info, window, locked):
+    pytest.importorskip("tkinter")
+    from types import SimpleNamespace
+    from agent import tray
+
+    monkeypatch.setattr(tray.sys, "platform", "win32")
+    monkeypatch.setattr(tray, "_session_info", lambda: info)
+    user32 = SimpleNamespace(GetForegroundWindow=lambda: window)
+    monkeypatch.setattr(tray.ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
+    assert tray._is_workstation_locked() is locked

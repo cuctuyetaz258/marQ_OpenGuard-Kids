@@ -2,7 +2,7 @@
 .SYNOPSIS
   Cài OpenGuard Kids cho tài khoản của trẻ. 2_CAI_MAY_TRE.bat gọi tệp này.
 .DESCRIPTION
-  1. Chép agent vào Program Files, nơi trẻ đọc được nhưng không sửa được, và cài thư viện.
+  1. Chép agent và Python vào Program Files, nơi trẻ đọc được nhưng không sửa được, và cài thư viện.
   2. Tạo thư mục dữ liệu, chỉ SYSTEM/Administrators được ghi.
   3. Chép chứng chỉ server và ghép máy bằng mã 8 ký tự.
   4. Cài service và chạy thử.
@@ -24,6 +24,7 @@ $repo = Split-Path $source -Parent
 $target = Join-Path $env:ProgramFiles "OpenGuardKids"
 $agent = Join-Path $target "agent"
 $venv = Join-Path $target ".venv"
+$pythonHome = Join-Path $target "python"
 $dataDir = Join-Path $env:ProgramData "OpenGuardKids"
 $private = Join-Path $dataDir "private"
 if (-not $ServerCert) { $ServerCert = Join-Path $repo ".lab-tls\server.pem" }
@@ -65,25 +66,26 @@ if (-not $sid) {
 if (Get-LocalGroupMember -SID "S-1-5-32-544" -ErrorAction SilentlyContinue | Where-Object { "$($_.SID)" -eq $sid }) {
     Write-Warning "'$ChildAccount' là quản trị viên nên có thể tự dừng ứng dụng. Chỉ nên dùng như vậy khi thử nghiệm."
 }
-# Python cài riêng cho một người thì tài khoản khác không đọc được, trẻ sẽ không mở được biểu tượng khay
 $base = "$(python -c 'import sys; print(sys.base_prefix)')".Trim()
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-if ($base -like "$env:SystemDrive\Users\*" -and $sid -ne $me) {
-    Stop-Here "Python đang cài riêng cho một tài khoản ($base). Cài lại Python, chọn 'Install Python for all users', rồi mở lại tệp này."
-}
 Write-Host "Server: $Server | Tài khoản của trẻ: $ChildAccount"
 
 Step "1/5. Chép ứng dụng vào $target"
 if (Test-Path $target) { Remove-Item $target -Recurse -Force }   # còn sót từ lần cài dở
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 Copy-Item $source $target -Recurse
-python -m venv $venv
+# Dùng bản Python riêng: bản gốc có thể nằm ở nơi trẻ sửa được, còn service chạy bằng quyền SYSTEM
+& (Join-Path $PSScriptRoot "copy_python.ps1") -Source $base -Target $pythonHome
+if ($LASTEXITCODE -ne 0) { Stop-Here "Không chép được Python từ $base." }
+& (Join-Path $pythonHome "python.exe") -m venv $venv
 if ($LASTEXITCODE -ne 0) { Stop-Here "Không tạo được $venv." }
 $python = Join-Path $venv "Scripts\python.exe"
+$used = "$(& $python -c 'import sys; print(sys.base_prefix)')".Trim()
+if ($used -ne $pythonHome) { Stop-Here "Môi trường Python trỏ ra ngoài thư mục ứng dụng ($used)." }
 & $python -m pip install -q --disable-pip-version-check -r (Join-Path $agent "requirements.txt")
 if ($LASTEXITCODE -ne 0) { Stop-Here "Cài thư viện thất bại. Kiểm tra kết nối mạng." }
 # pythonservice.exe chạy bằng SYSTEM từ thư mục .venv nên cần các DLL này nằm cạnh nó
-Copy-Item (Join-Path $base "python3*.dll"), (Join-Path $base "vcruntime140*.dll"), (Join-Path $venv "Lib\site-packages\pywin32_system32\*.dll") $venv -Force
+Copy-Item (Join-Path $pythonHome "python3*.dll"), (Join-Path $pythonHome "vcruntime140*.dll"), (Join-Path $venv "Lib\site-packages\pywin32_system32\*.dll") $venv -Force
 
 Step "2/5. Tạo thư mục dữ liệu"
 New-Item -ItemType Directory -Force -Path $dataDir, $private | Out-Null
@@ -109,6 +111,9 @@ Step "4/5. Cài service và chạy thử"
 if ($LASTEXITCODE -ne 0 -or -not (Get-Service OpenGuardKids -ErrorAction SilentlyContinue)) {
     Stop-Here "Không cài được service. Chạy agent\scripts\uninstall.ps1 để dọn, rồi thử lại."
 }
+# Service bị tắt đột ngột thì Windows bật lại sau 5 giây. Service tự dừng đúng cách (mất biểu tượng khay) thì không.
+sc.exe failure OpenGuardKids reset= 86400 actions= restart/5000/restart/5000/restart/5000 | Out-Null
+if ($LASTEXITCODE -ne 0) { Stop-Here "Không đặt được chế độ tự khởi động lại của service. Chạy agent\scripts\uninstall.ps1 để dọn." }
 Start-Service OpenGuardKids -ErrorAction SilentlyContinue
 Start-Sleep 3
 if ("$((Get-Service OpenGuardKids).Status)" -ne "Running") {

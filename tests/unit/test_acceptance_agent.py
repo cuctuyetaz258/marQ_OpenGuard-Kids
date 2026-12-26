@@ -1,6 +1,4 @@
 """Hồi quy phần không cần server: chế độ không đóng ứng dụng, PTR loopback, thông báo của tray."""
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -59,3 +57,14 @@ def test_tray_thread_survives_missing_key(tmp_path):
     bridge.stop_event.wait = lambda _t: bridge.stop_event.set()
     bridge._loop()
     assert bridge.connected is False
+
+
+@pytest.mark.parametrize("area, expected", [
+    ((0, 0, 1920, 1040), (1352, 348)),      # taskbar ở dưới
+    ((0, 0, 500, 400), (0, 0)),             # màn hình quá nhỏ: không tràn ra ngoài
+])
+def test_window_opens_at_the_bottom_right(area, expected):
+    pytest.importorskip("tkinter")
+    from agent.tray import _bottom_right
+
+    assert _bottom_right(area, 556, 680) == expected

@@ -586,9 +586,10 @@ const AUDIT_ACTIONS = {
   erase_child: "Xóa toàn bộ dữ liệu của trẻ",
   revoke: "Thu hồi thiết bị",
   uninstall: "Gỡ OpenGuard Kids khỏi máy của trẻ",
+  clock_skew: "Đồng hồ trên máy của trẻ bị lệch",
 };
 
-const DEVICE_ACTIONS = ["create_child", "create_pairing", "enroll", "lock", "unlock", "add_time", "erase", "erase_child", "revoke", "uninstall"];
+const DEVICE_ACTIONS = ["create_child", "create_pairing", "enroll", "lock", "unlock", "add_time", "erase", "erase_child", "revoke", "uninstall", "clock_skew"];
 let historyItems = [], historyShown = 10;
 
 function changeLine(before, label, after) {
@@ -643,6 +644,10 @@ function historyItem(a) {
       ? (n.approved ? "Mở chặn " : "Vẫn chặn ") + (n.subject || "mục trẻ báo") + " theo yêu cầu của trẻ"
       : (n.approved ? "Đồng ý" : "Từ chối") + " cho trẻ thêm 15 phút";
     if (n.response) lines.push(txt("li", "Lý do: “" + n.response + "”"));
+  }
+  if (a.action === "clock_skew") {
+    lines.push(txt("li", (n.seconds < 0 ? "Chậm " : "Nhanh ") + duration(Math.round(Math.abs(n.seconds) / 60))
+      + " so với giờ server. Hạn mức của trẻ không thay đổi."));
   }
   if (a.action === "create_child" && n.name) title += ": " + n.name;
   const row = txt("div", "", "item history"), body = txt("div", "");

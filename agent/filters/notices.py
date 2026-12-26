@@ -42,10 +42,6 @@ class BlockNotice:
     def to_dict(self) -> dict:
         return asdict(self)
 
-    def message_for_child(self) -> str:
-        """Chuỗi ngắn gọn để hiện trong thông báo khay."""
-        return f"{self.reason}\nNgười đặt luật: {self.rule_owner}."
-
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")

@@ -80,16 +80,3 @@ def registrable_domain(domain: str) -> str:
     if last_two in MULTI_PART_SUFFIXES:
         return ".".join(labels[-3:])
     return last_two
-
-
-def is_valid_hostname(domain: str) -> bool:
-    """Kiểm tra sơ bộ tên miền hợp lệ (độ dài, ký tự cho phép)."""
-    d = normalize(domain)
-    if not d or len(d) > 253:
-        return False
-    for label in d.split("."):
-        if not label or len(label) > 63:
-            return False
-        if not all(c.isalnum() or c in "-_" for c in label):
-            return False
-    return True

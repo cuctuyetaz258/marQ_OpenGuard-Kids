@@ -28,7 +28,7 @@ from .routes import (
     reports as reports_routes,
     requests as requests_routes,
 )
-from .security import Vault, digest, password_hash, sign
+from .security import Vault, digest, sign
 
 DAY = 86400
 RETENTION_DAYS = 90
@@ -447,7 +447,7 @@ def create_app(
         policy_routes.build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, app_or_domain, fail, dumps)
     )
     app.include_router(
-        heartbeat_routes.build_router(db, bearer, fail, prune, report, history, child_history, pending)
+        heartbeat_routes.build_router(db, bearer, audit, fail, prune, report, history, child_history, pending)
     )
     app.include_router(events_routes.build_router(upload))
     app.include_router(
@@ -475,14 +475,3 @@ def create_app(
             return JSONResponse({"service": "OpenGuard Kids API"})
 
     return app
-
-
-def seed_demo_parent(db_path: str | Path, username: str, password: str, role: str = "parent"):
-    db = Database(Path(db_path))
-    with db.transaction() as conn:
-        if not one(conn, "SELECT id FROM parents WHERE username=?", (username.lower(),)):
-            run(
-                conn,
-                "INSERT INTO parents(id,username,password,role) VALUES(?,?,?,?)",
-                (uid(), username.lower(), password_hash(password), role),
-            )

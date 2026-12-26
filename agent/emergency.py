@@ -1,10 +1,4 @@
-"""Danh sách trắng khẩn cấp (NT6): luôn cho phép khi máy bị khóa."""
-
-EMERGENCY_DOMAINS = (
-    "tongdai111.vn",
-    "111.gov.vn",
-    "chinhphu.vn",
-)
+"""Ứng dụng gọi khẩn cấp và số cần gọi (NT6). Tên miền miễn chặn: filters/data/exempt_domains.txt."""
 
 # Chỉ ứng dụng GỌI ĐIỆN của Windows (Phone Link). Không đưa explorer.exe, taskmgr.exe... vào đây:
 # khóa Windows không tắt chương trình nào, còn miễn khóa cho chúng thì trẻ chỉ cần bấm ra desktop
@@ -27,10 +21,3 @@ def is_emergency_process(name: str) -> bool:
     if not name:
         return False
     return name.strip().lower() in EMERGENCY_PROCESSES
-
-
-def is_emergency_domain(domain: str) -> bool:
-    if not domain:
-        return False
-    d = domain.strip().lower().rstrip(".")
-    return any(d == allowed or d.endswith("." + allowed) for allowed in EMERGENCY_DOMAINS)
