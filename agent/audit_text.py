@@ -94,9 +94,12 @@ def describe(entry) -> tuple:
         "add_time": f"{actor} cho em thêm 15 phút",
         "erase": f"{actor} xóa dữ liệu trên máy này",
         "erase_child": f"{actor} xóa toàn bộ dữ liệu của em",
+        "uninstall": f"{actor} gỡ OpenGuard Kids khỏi một máy",
         "revoke": f"{actor} ngừng dùng ứng dụng trên một máy",
-        "respond": f"{actor} {'đồng ý' if new.get('approved') else 'chưa đồng ý'} với yêu cầu của em",
+        "respond": f"{actor} {'đồng ý' if new.get('approved') else 'chưa đồng ý'} cho em thêm 15 phút",
     }.get(action, f"{actor} thực hiện một thay đổi")
+    if action == "respond" and new.get("type") == "wrong_block":
+        what = f"{actor} {'mở chặn' if new.get('approved') else 'vẫn chặn'} {new.get('subject') or 'mục em đã báo'}"
     lines = _policy_lines(entry.get("actor"), old, new) if action == "policy" else []
     if action == "respond" and new.get("response"):
         lines = [reason_line(entry.get("actor"), new["response"])]
@@ -104,12 +107,15 @@ def describe(entry) -> tuple:
 
 
 def answers(requests) -> list:
-    """Yêu cầu của trẻ và câu trả lời, mới nhất trước: [(kết quả, dòng lý do)]."""
+    """Yêu cầu của trẻ và câu trả lời, đang chờ xếp trước: [(kết quả, dòng lý do)]."""
     result = []
     for r in requests or []:
-        what = "Em xin thêm 15 phút" if r.get("type") in ("more_time", "extra_time") else "Em báo bị chặn nhầm"
-        if r.get("type") not in ("more_time", "extra_time") and r.get("subject"):
-            what += f" ({r['subject']})"
-        state = {"approved": "✓ Phụ huynh đồng ý", "denied": "✗ Phụ huynh chưa đồng ý"}.get(r.get("state"), "… Đang chờ trả lời")
-        result.append((f"{what}: {state}", reason_line(PARENT, r.get("response"))))
+        when = _day(r["ts"]) if r.get("ts") else ""
+        if r.get("type") in ("more_time", "extra_time"):
+            what, yes, no = "Em xin thêm 15 phút", "✓ Phụ huynh đồng ý", "✗ Phụ huynh chưa đồng ý"
+        else:
+            what = f"Em báo chặn nhầm {r.get('subject') or ''}".rstrip()
+            yes, no = "✓ Phụ huynh đã mở chặn", "✗ Phụ huynh vẫn chặn"
+        state = {"approved": yes, "denied": no, "expired": "Đã hết hạn vì qua ngày mới"}.get(r.get("state"), "… Đang chờ trả lời")
+        result.append((f"{when} · {what}: {state}", reason_line(PARENT, r.get("response"))))
     return result

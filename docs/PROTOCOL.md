@@ -10,6 +10,7 @@
 | POST /parent/children/{id}/pair | Mã 8 ký tự, dùng một lần, hết hạn sau 10 phút |
 | POST /enroll | code, fingerprint SHA256 → device_id, child_id, refresh_token, hmac_key |
 | POST /auth/refresh | device_id, refresh_token → access_token 15 phút |
+| POST /device/uninstall | device_id, refresh_token, username, password → ok. Đúng mật khẩu phụ huynh của trẻ (hoặc admin) thì thu hồi thiết bị và ghi audit `uninstall`. 401 sai mật khẩu, 429 sai quá 5 lần, 410 đã thu hồi trước đó |
 | POST /heartbeat | device_id, policy_version, used_seconds, status → server_time, policy_version, generation, commands, child_view |
 | GET /policy | Bearer token → envelope policy và signature (hmac là alias) |
 | POST /events, /requests | items gồm id UUID và data; generation; trả accepted_ids |
@@ -17,7 +18,7 @@
 | POST /commands/ack | Fallback xác nhận lệnh qua HTTPS |
 | POST /parent/children/{id}/policy | Sửa quota, slot, nhóm/lists domain/app, SafeSearch, DoH, lý do |
 | POST /parent/devices/{id}/command | lock, unlock, add_time, erase, revoke |
-| POST /parent/requests/{id}/respond | approved, response |
+| POST /parent/requests/{id}/respond | approved, response (được trống). Xin thêm giờ: cộng 15 phút. Báo chặn nhầm: tự mở chặn. Mỗi loại chỉ có một yêu cầu đang chờ; xin thêm giờ hết hạn lúc 0 giờ |
 | GET /parent/children/{id}/report?days=1 hoặc 7 | Thống kê theo giờ VN (UTC+7), days=1 tính từ 0 giờ; kèm usage_by_day (7 ngày) và usage_by_week (4 tuần) |
 | GET /parent/children/{id}/audit | Nhật ký thay đổi luật, thời gian, tác giả và old/new |
 

@@ -136,23 +136,26 @@ class Agent:
             # "extra_time" là tên cũ của "more_time" (docs/PROTOCOL.md)
             if packet.get("request") in ("more_time", "extra_time", "wrong_block"):
                 key = str(uuid.UUID(packet["request_id"]))
-                self.cache.db.execute(
-                    "INSERT OR IGNORE INTO queue VALUES (?,?,?)",
-                    (
-                        key,
-                        "requests",
-                        json.dumps(
-                            {
-                                "type": "wrong_block" if packet["request"] == "wrong_block" else "more_time",
-                                "child_id": self.config["child_id"],
-                                "subject": self.cache.get("last_block", {}).get("subject", "")
-                                if packet["request"] == "wrong_block"
-                                else "",
-                                "ts": datetime.fromtimestamp(self.now(), timezone.utc).isoformat(),
-                            }
+                kind = "wrong_block" if packet["request"] == "wrong_block" else "more_time"
+                subject = self.cache.get("last_block", {}).get("subject", "") if kind == "wrong_block" else ""
+                # Đang mất mạng mà bấm nhiều lần thì chỉ giữ một yêu cầu
+                duplicate = any((r["type"], r["subject"]) == (kind, subject) for _, _, r in self.cache.batch("requests"))
+                if not duplicate:
+                    self.cache.db.execute(
+                        "INSERT OR IGNORE INTO queue VALUES (?,?,?)",
+                        (
+                            key,
+                            "requests",
+                            json.dumps(
+                                {
+                                    "type": kind,
+                                    "child_id": self.config["child_id"],
+                                    "subject": subject,
+                                    "ts": datetime.fromtimestamp(self.now(), timezone.utc).isoformat(),
+                                }
+                            ),
                         ),
-                    ),
-                )
+                    )
 
             p, expired = self._effective_policy_dict()
             clock = self.now()
@@ -201,6 +204,9 @@ class Agent:
                 self.cache.put("block", None)
             result["report"] = self.cache.get("child_view", {})
             result["online"] = self.cache.get("online", False)
+            # Để tray biết yêu cầu nào đang chờ gửi, và thứ gì bị chặn gần nhất để báo nhầm
+            result["queued"] = [[r["type"], r["subject"]] for _, _, r in self.cache.batch("requests")]
+            result["last_block"] = self.cache.get("last_block", {}).get("subject", "")
             return result
 
     def apply_command(self, command):

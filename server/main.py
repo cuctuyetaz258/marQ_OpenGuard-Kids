@@ -247,6 +247,17 @@ def create_app(
             for r in rs
         ]
 
+    def vn_midnight() -> float:
+        return datetime.now(VN_TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+    def expire_requests(conn):
+        """Yêu cầu xin thêm giờ chỉ có giá trị trong ngày: qua 0 giờ mà chưa trả lời thì hết hạn."""
+        run(
+            conn,
+            "UPDATE requests SET state='expired' WHERE state='pending' AND type IN ('more_time','extra_time') AND ts<?",
+            (vn_midnight(),),
+        )
+
     def child_history(items: list[dict]) -> list[dict]:
         """Nhật ký cho trẻ (NT5): ai, lúc nào, đổi gì, cũ -> mới. Không kèm IP (docs/PRIVACY.md).
 
@@ -273,7 +284,7 @@ def create_app(
                     else:
                         entry["old"][k], entry["new"][k] = old.get(k), new[k]
             elif a["action"] == "respond":
-                entry["new"] = {k: new.get(k) for k in ("approved", "response")}
+                entry["new"] = {k: new.get(k) for k in ("approved", "response", "type", "subject")}
             result.append(entry)
         return result
 
@@ -304,8 +315,8 @@ def create_app(
 
     def report(conn, child_id: str, days: int) -> dict:
         # days=1 là "Hôm nay" (từ 0 giờ, giờ Việt Nam), days=7 là hôm nay và 6 ngày trước
-        midnight = datetime.now(VN_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
-        since = midnight.timestamp() - (days - 1) * DAY
+        since = vn_midnight() - (days - 1) * DAY
+        expire_requests(conn)
         ev = rows(
             conn,
             "SELECT e.* FROM events e JOIN devices d ON d.id = e.device_id "
@@ -325,7 +336,7 @@ def create_app(
         reqs = rows(
             conn,
             "SELECT r.* FROM requests r JOIN devices d ON d.id = r.device_id "
-            "WHERE d.child_id=? AND r.ts>=? ORDER BY r.ts DESC LIMIT 100",
+            "WHERE d.child_id=? AND r.ts>=? ORDER BY (r.state='pending') DESC, r.ts DESC LIMIT 100",
             (child_id, since),
         )
         by_day, by_week = usage_series(conn, child_id)
@@ -384,6 +395,16 @@ def create_app(
                     req_type = REQUEST_ALIASES.get(req_type, req_type)
                     subj = app_or_domain(data.get("subject") or "", allow_empty=True)
                     ts = _parse_ts(data.get("ts"))
+                    # Mỗi loại chỉ có một yêu cầu đang chờ (báo chặn nhầm: tính theo từng trang, ứng dụng).
+                    # Gửi trùng thì gộp vào yêu cầu cũ, và vẫn xác nhận để Agent bỏ khỏi hàng đợi.
+                    expire_requests(conn)
+                    if one(
+                        conn,
+                        "SELECT id FROM requests WHERE device_id=? AND type=? AND subject=? AND state='pending'",
+                        (d["id"], req_type, subj),
+                    ):
+                        accepted.append(key)
+                        continue
                     cur = run(
                         conn,
                         "INSERT OR IGNORE INTO requests(id,device_id,ts,type,subject,response,state) "
@@ -418,7 +439,7 @@ def create_app(
         return {"status": "ok", "time": time.time()}
 
     # Gắn toàn bộ router từ server/routes/
-    app.include_router(auth_routes.build_router(db, parent, clean, fail))
+    app.include_router(auth_routes.build_router(db, parent, clean, fail, audit))
     app.include_router(
         enroll_routes.build_router(db, vault, parent, owned, audit, clean, fail, uid, dumps, prune, initial_policy)
     )
@@ -430,7 +451,9 @@ def create_app(
     )
     app.include_router(events_routes.build_router(upload))
     app.include_router(
-        requests_routes.build_router(db, parent, device_for, audit, clean, fail, command, upload)
+        requests_routes.build_router(
+            db, parent, device_for, audit, clean, fail, command, upload, dumps, expire_requests
+        )
     )
     app.include_router(
         commands_routes.build_router(db, parent, owned, device_for, bearer, agent, audit, fail, command, pending)

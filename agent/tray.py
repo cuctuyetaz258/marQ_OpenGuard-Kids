@@ -158,6 +158,8 @@ class IPCBridge:
         view["grace"] = status.get("grace", 0)
         view["notices"] = notices
         view["warnings"] = warnings
+        view["queued"] = status.get("queued") or []
+        view["last_block"] = status.get("last_block") or ""
         return view
 
     def _read_authkey(self) -> bytes:
@@ -273,6 +275,8 @@ class ChildTrayUI:
         self._popup_times: dict[str, float] = {}
         self._drawn = None  # dữ liệu đã vẽ, để chỉ vẽ lại khi có thay đổi
         self.tab = "rules"
+        self._just_sent: dict[tuple, float] = {}  # yêu cầu vừa bấm, server chưa kịp phản ánh
+        self._last_block = ""
         self._audit_seen = None  # id mục nhật ký mới nhất trẻ đã xem, để đếm số tin mới
 
         self.root = tk.Tk()
@@ -316,10 +320,12 @@ class ChildTrayUI:
         self.footer = footer
 
         def add(text, command, side, gap, **style):
-            tk.Button(footer, text=text, padx=10, pady=6, command=command, **style).pack(side=side, padx=gap)
+            b = tk.Button(footer, text=text, padx=10, pady=6, command=command, **style)
+            b.pack(side=side, padx=gap)
+            return b
 
-        add("Xin thêm 15 phút", self._ask_more_time, "left", (0, 6), bg=GREEN, fg="white", relief="flat")
-        add("Báo chặn nhầm", self._report_wrong, "left", (0, 6), bg=GREEN_LIGHT, fg=GREEN, relief="flat")
+        self.more_button = add("Xin thêm 15 phút", self._ask_more_time, "left", (0, 6), bg=GREEN, fg="white", relief="flat")
+        self.wrong_button = add("Báo chặn nhầm", self._report_wrong, "left", (0, 6), bg=GREEN_LIGHT, fg=GREEN, relief="flat")
         add("Ứng dụng ghi nhận gì?", self.show_privacy_dialog, "right", 0, bg=CARD, fg=TEXT, relief="solid", bd=1)
         add("Khẩn cấp 111", self.show_emergency_dialog, "right", (0, 6), bg="#fff0ed", fg=RED, relief="flat")
 
@@ -438,12 +444,33 @@ class ChildTrayUI:
     def _ask_more_time(self):
         if self.on_request_more_time:
             self.on_request_more_time("Em xin thêm 15 phút để học bài")
+            self._mark_sent(("more_time", ""))
             self._popup("Đã ghi nhận yêu cầu", "Yêu cầu xin thêm giờ sẽ được gửi tới phụ huynh ngay khi máy có kết nối.")
 
     def _report_wrong(self):
         if self.on_report_wrong_block:
             self.on_report_wrong_block("Trang học tập bị chặn nhầm")
-            self._popup("Đã ghi nhận báo cáo", "Phụ huynh sẽ kiểm tra giúp em nhé!")
+            self._mark_sent(("wrong_block", self._last_block))
+            self._popup("Đã ghi nhận báo cáo", f"Phụ huynh sẽ xem lại việc chặn {self._last_block}.")
+
+    def _mark_sent(self, key: tuple):
+        self._just_sent[key] = time.monotonic()
+        self.refresh()
+
+    def _paint_request_buttons(self, view: dict, requests: list):
+        """Mỗi loại chỉ gửi một lần cho tới khi phụ huynh trả lời."""
+        waiting = {(kind, subject.lower()) for kind, subject in view.get("queued") or []}
+        waiting |= {(r.get("type"), r.get("subject") or "") for r in requests if r.get("state") == "pending"}
+        waiting |= {key for key, sent in self._just_sent.items() if time.monotonic() - sent < 25}
+        self._last_block = (view.get("last_block") or "").lower()
+        for button, key, text, enabled in (
+            (self.more_button, ("more_time", ""), "Xin thêm 15 phút", True),
+            (self.wrong_button, ("wrong_block", self._last_block), "Báo chặn nhầm", bool(self._last_block)),
+        ):
+            busy = key in waiting
+            button.configure(
+                text="Đang chờ trả lời" if busy else text, state="normal" if enabled and not busy else "disabled"
+            )
 
     def show_privacy_dialog(self):
         """NT1: Hộp thoại minh bạch tách riêng."""
@@ -574,6 +601,7 @@ class ChildTrayUI:
         self.reason_text.set(reason_line(policy.get("set_by") or policy.get("author"), policy.get("reason")))
 
         requests, audit = weekly.get("requests") or [], view.get("audit") or []
+        self._paint_request_buttons(view, requests)
         # Mọi lần đổi quy tắc hay trả lời yêu cầu đều có một mục nhật ký với id tăng dần.
         # Cửa sổ đang ẩn dưới khay thì chưa tính là trẻ đã xem.
         newest = max((a.get("id", 0) for a in audit), default=0)

@@ -15,6 +15,28 @@ python -m unittest discover -s tests/integration -p test_agent_tls.py -v
 
 Cần Python x64 từ 3.11 có Tk, các gói trong `agent/requirements.txt` (pywin32, pystray, pillow...), một tài khoản Windows standard cho trẻ, và server thực hiện giao thức bên dưới. Đặt mã dịch vụ và Python ở vị trí chỉ administrator được ghi, ví dụ dưới Program Files. Đường dẫn mạng và chứng chỉ dưới đây là ví dụ. Dùng chứng chỉ máy chủ ở dạng PEM, một chứng chỉ trong file, đúng tên máy chủ.
 
+### Cài bằng một lệnh
+
+Đặt dự án ở đường dẫn không dấu, ví dụ `C:\OpenGuardKids`. Chép `server.pem` (do `server.lab_tls` tạo trên máy chủ) vào `.lab-tls\`. Mở PowerShell bằng "Run as administrator" tại thư mục gốc:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -Server https://localhost:8443 -ChildAccount "$env:COMPUTERNAME\Child"
+```
+
+Script cài thư viện, tạo thư mục dữ liệu, hỏi mã ghép 8 ký tự, cài service, tạo lối tắt Start Menu và mở biểu tượng khay mỗi khi trẻ đăng nhập. Script không đổi DNS của Windows. Sau đó mở "OpenGuard Kids" trong tài khoản của trẻ, rồi chạy `Start-Service OpenGuardKids` ở cửa sổ quản trị.
+
+### Gỡ cài đặt
+
+```powershell
+powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
+```
+
+Phải nhập tài khoản và mật khẩu phụ huynh. Server kiểm tra mật khẩu (sai 5 lần thì khóa 15 phút), thu hồi thiết bị và ghi "Gỡ OpenGuard Kids khỏi máy của trẻ" vào nhật ký. Sai mật khẩu hoặc không gặp được server thì máy không bị thay đổi gì. Mật khẩu không được lưu trên máy của trẻ.
+
+Đây là quy trình gỡ hợp pháp, không phải cơ chế chống gỡ: người có quyền Administrator vẫn dừng và gỡ service được bằng công cụ của Windows. Vì vậy tài khoản của trẻ phải là tài khoản standard. Nếu server không còn dữ liệu của máy này, gỡ tay bằng bốn lệnh: `agent\scripts\dns_disable.ps1` (nếu đã bật DNS toàn máy), `python agent/service.py stop`, `python agent/service.py remove`, `Unregister-ScheduledTask -TaskName OpenGuardKidsVisibleTray`.
+
+### Cài từng bước (khi cần tìm lỗi)
+
 Trong PowerShell quản trị, ở bản đầu tiên trên máy sạch, sửa tên tài khoản và đường dẫn PEM cho đúng máy thử:
 
 ```powershell

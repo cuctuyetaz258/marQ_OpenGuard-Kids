@@ -14,7 +14,7 @@
 <form id="login-form"><label>Tài khoản<input name="username" autocomplete="username" required></label><label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
 </section>
 <div id="workspace" hidden>
-<div class="heading"><div><h1>Gia đình của bạn</h1><p id="greeting"></p></div><form id="child-form" class="inline"><input name="name" aria-label="Tên trẻ" placeholder="Tên hoặc biệt danh" required maxlength="80"><button>Thêm trẻ</button></form></div>
+<div class="heading"><div><h1>Quản lý máy tính của trẻ</h1><p id="greeting"></p></div><form id="child-form" class="inline"><input name="name" aria-label="Tên trẻ" placeholder="Tên hoặc biệt danh" required maxlength="80"><button>Thêm trẻ</button></form></div>
 <nav id="children" aria-label="Chọn trẻ"></nav>
 <section id="details" hidden>
 <div class="heading">
@@ -30,14 +30,29 @@
 <section class="panel"><h2>Thiết bị</h2><div id="devices"></div></section>
 <section class="panel"><h2>Yêu cầu từ trẻ</h2><div id="requests"></div></section>
 <section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select></div><div class="grid"><div><h3>Thời gian dùng máy 7 ngày qua (phút)</h3><div id="usage-day" class="chart"></div></div><div><h3>Thời gian dùng máy theo tuần (phút)</h3><div id="usage-week" class="chart"></div></div></div><div class="grid"><div><h3>Top 10 ứng dụng</h3><div id="apps"></div></div><div><h3>Top 10 tên miền</h3><div id="domains"></div></div></div></section>
-<section class="panel wide"><div class="heading"><h2>Quy tắc sử dụng</h2><span id="version"></span></div><form id="policy-form">
-<div class="grid"><label>Phút / ngày thường<input name="weekday_minutes" type="number" min="0" max="1440" required></label><label>Phút / cuối tuần<input name="weekend_minutes" type="number" min="0" max="1440" required></label></div>
-<h3>Khung giờ được phép</h3><p>Mỗi ô tương ứng 30 phút. Ô xanh là được phép sử dụng.</p><div id="schedule" class="schedule"></div>
-<h3>Nhóm tên miền</h3><div id="categories" class="categories"></div>
-<div class="grid"><label>Tên miền chặn (mỗi dòng một tên)<textarea name="blocked_domains" rows="3"></textarea></label><label>Tên miền cho phép<textarea name="allowed_domains" rows="3"></textarea></label><label>Ứng dụng chặn (.exe)<textarea name="blocked_apps" rows="3"></textarea></label><label>Ứng dụng cho phép (.exe)<textarea name="allowed_apps" rows="3"></textarea></label></div>
-<div class="checks"><label><input name="safesearch" type="checkbox"> SafeSearch</label><label><input name="block_doh" type="checkbox"> Chặn DoH</label></div><label>Lý do thay đổi (trẻ được xem)<input name="reason" maxlength="250" required></label><button id="save-policy">Lưu quy tắc</button></form></section>
-<section class="panel wide"><h2>Lịch sử thay đổi</h2><div id="audit"></div></section>
+<section class="panel wide"><div class="heading"><h2>Quy tắc sử dụng</h2><span id="version" class="hint"></span></div>
+<form id="policy-form" novalidate>
+<fieldset><legend>1. Thời gian dùng máy mỗi ngày</legend>
+<div class="quota-grid">
+<div class="quota" data-quota="weekday_minutes"><strong>Ngày thường <small>(Thứ 2 – Thứ 6)</small></strong><div class="quota-inputs"><input data-part="h" type="number" min="0" max="24" inputmode="numeric" aria-label="Ngày thường, số giờ"> giờ <input data-part="m" type="number" min="0" max="59" inputmode="numeric" aria-label="Ngày thường, số phút"> phút</div><div class="chips quick"></div></div>
+<div class="quota" data-quota="weekend_minutes"><strong>Cuối tuần <small>(Thứ 7, Chủ nhật)</small></strong><div class="quota-inputs"><input data-part="h" type="number" min="0" max="24" inputmode="numeric" aria-label="Cuối tuần, số giờ"> giờ <input data-part="m" type="number" min="0" max="59" inputmode="numeric" aria-label="Cuối tuần, số phút"> phút</div><div class="chips quick"></div></div>
+</div></fieldset>
+<fieldset><legend>2. Khung giờ được dùng máy</legend>
+<p class="hint">Ngoài khung giờ này, máy sẽ tự khóa. Chọn nhanh ở đây, hoặc bấm và kéo trên bảng để chỉnh từng 30 phút.</p>
+<div class="range"><label>Áp dụng cho<select id="range-days"><option value="0123456">Mọi ngày</option><option value="01234">Thứ 2 – Thứ 6</option><option value="56">Cuối tuần</option><option value="0">Thứ 2</option><option value="1">Thứ 3</option><option value="2">Thứ 4</option><option value="3">Thứ 5</option><option value="4">Thứ 6</option><option value="5">Thứ 7</option><option value="6">Chủ nhật</option></select></label><label>Từ<select id="range-from"></select></label><label>Đến<select id="range-to"></select></label><button type="button" id="range-apply">Đặt khung giờ</button><button type="button" id="range-all" class="secondary">Cho dùng cả ngày</button></div>
+<div id="schedule" class="schedule"></div>
+<div class="legend"><span><i class="on"></i>Được dùng</span><span><i></i>Không được dùng</span></div></fieldset>
+<fieldset><legend>3. Loại trang web</legend><p class="hint">Chặn cả nhóm chỉ bằng một nút. Trang nào cần ngoại lệ thì thêm ở mục 4.</p><div id="categories" class="categories"></div></fieldset>
+<fieldset><legend>4. Trang web và ứng dụng cụ thể</legend><p class="hint">Danh sách "luôn cho phép" được ưu tiên hơn nhóm ở mục 3.</p><div id="lists" class="grid"></div></fieldset>
+<fieldset><legend>5. Bảo vệ thêm</legend><div class="switches">
+<label class="switch"><input name="safesearch" type="checkbox"><span><strong>Tìm kiếm an toàn</strong><small>Google, Bing, YouTube tự ẩn kết quả không phù hợp với trẻ (SafeSearch).</small></span></label>
+<label class="switch"><input name="block_doh" type="checkbox"><span><strong>Chống vượt bộ lọc</strong><small>Chặn VPN và DNS mã hóa (DoH), là những cách thường dùng để né bộ lọc.</small></span></label></div></fieldset>
+<div class="save-bar"><label>Lý do thay đổi (trẻ sẽ đọc được)<input name="reason" maxlength="250" placeholder="Ví dụ: Tuần sau con thi nên dùng máy ít hơn một chút nhé."></label><p id="current-reason" class="hint"></p>
+<div class="actions"><button id="save-policy">Lưu quy tắc</button><button type="button" id="undo-policy" class="secondary">Hoàn tác</button><span id="dirty" class="hint" role="status"></span></div></div>
+</form></section>
+<section class="panel wide"><div class="heading"><h2>Lịch sử thay đổi</h2><select id="audit-filter" aria-label="Lọc lịch sử"><option value="">Tất cả</option><option value="policy">Đổi quy tắc</option><option value="respond">Trả lời yêu cầu</option><option value="device">Thiết bị và dữ liệu</option></select></div><div id="audit"></div></section>
 </div></section>
 </div>
 </main><footer>OpenGuard Kids · HCMUS · Sử dụng với tài khoản và dữ liệu thử nghiệm.</footer>
+<dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><input id="ask-input" aria-labelledby="ask-text" maxlength="250"><div class="actions"><button id="ask-ok" type="button">Tiếp tục</button><button id="ask-no" type="button" class="secondary">Hủy</button></div></dialog>
 </body></html>

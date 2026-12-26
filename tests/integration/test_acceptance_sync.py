@@ -188,7 +188,8 @@ def test_reason_says_who_really_wrote_it(lab):
     lab.post(f"/parent/requests/{request['id']}/respond", {"approved": False, "response": ""})
     lab.agent.heartbeat()
     result = answers(lab.desktop()["report"]["weekly"]["requests"])
-    assert result == [("Em xin thêm 15 phút: ✗ Phụ huynh chưa đồng ý", "")]
+    assert len(result) == 1 and result[0][1] == ""
+    assert result[0][0].endswith("hôm nay · Em xin thêm 15 phút: ✗ Phụ huynh chưa đồng ý")
 
 
 def test_tray_reply_stays_small_after_many_rule_changes(lab):
