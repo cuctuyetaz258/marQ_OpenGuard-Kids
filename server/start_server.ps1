@@ -1,0 +1,68 @@
+﻿<#
+.SYNOPSIS
+  Bật server OpenGuard Kids trên máy lab. 1_BAT_SERVER.bat gọi tệp này.
+.DESCRIPTION
+  Lần đầu: cài thư viện, tạo chứng chỉ TLS và khóa mã hóa, đặt mật khẩu phụ huynh. Lần sau chỉ bật server.
+  Khóa nằm trong .lab-tls, dữ liệu nằm trong openguard.sqlite; cả hai không đưa lên Git.
+#>
+$ErrorActionPreference = "Stop"
+$repo = Split-Path $PSScriptRoot -Parent
+Set-Location $repo
+$url = "https://localhost:8443"
+$python = Join-Path $repo ".venv\Scripts\python.exe"
+
+function Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
+function Stop-Here([string]$text) { Write-Host "DỪNG: $text" -ForegroundColor Red; exit 1 }
+
+if (Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue) {
+    Write-Host "Server đang chạy rồi. Mở $url" -ForegroundColor Green
+    Start-Process $url
+    exit 0
+}
+
+if (-not (Test-Path $python)) {
+    Step "Cài thư viện (lần đầu, khoảng 1 phút)"
+    if (Get-Command python -ErrorAction SilentlyContinue) { python -c "import sys; sys.exit(sys.version_info < (3, 11))" }
+    else { $global:LASTEXITCODE = 1 }
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Here "Cần Python 3.11 trở lên. Cài từ python.org, chọn 'Add python.exe to PATH' và 'Install Python for all users', rồi mở lại tệp này."
+    }
+    python -m venv .venv
+    if ($LASTEXITCODE -ne 0) { Stop-Here "Không tạo được thư mục .venv." }
+}
+& $python -m pip install -q --disable-pip-version-check -r server\requirements.txt
+if ($LASTEXITCODE -ne 0) { Stop-Here "Cài thư viện thất bại. Kiểm tra kết nối mạng rồi mở lại tệp này." }
+
+$env:OGK_SERVER_HOST = "localhost"
+$env:OGK_DB_PATH = Join-Path $repo "openguard.sqlite"
+$keyFile = Join-Path $repo ".lab-tls\master.key"
+if (-not (Test-Path ".lab-tls\server.pem")) {
+    Step "Tạo chứng chỉ TLS cho localhost"
+    & $python -m server.lab_tls --host localhost
+    if ($LASTEXITCODE -ne 0) { Stop-Here "Không tạo được chứng chỉ." }
+}
+if (-not (Test-Path $keyFile)) {
+    if (Test-Path $env:OGK_DB_PATH) { Stop-Here "Có dữ liệu cũ (openguard.sqlite) nhưng không thấy khóa $keyFile. Chép lại khóa, hoặc đổi tên tệp dữ liệu để tạo mới." }
+    & $python -c "import secrets; print(secrets.token_hex(32))" | Set-Content -Encoding ascii $keyFile
+}
+$env:OGK_MASTER_KEY = (Get-Content $keyFile).Trim()
+
+$cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 (Join-Path $repo ".lab-tls\server.pem")
+if ($cert.NotAfter -lt (Get-Date)) {
+    Stop-Here "Chứng chỉ lab đã hết hạn. Xóa .lab-tls\server.pem và .lab-tls\server.key (GIỮ master.key), mở lại tệp này, rồi cài lại Agent."
+}
+
+$hasParent = "import sys; from server.models import Database, default_db_path, rows; c = Database(default_db_path()).engine.connect(); sys.exit(0 if rows(c, 'SELECT id FROM parents') else 1)"
+& $python -c $hasParent
+while ($LASTEXITCODE -ne 0) {
+    Step "Đặt mật khẩu cho tài khoản phụ huynh 'parent'"
+    & $python -m server.seed parent
+    if ($LASTEXITCODE -notin 0, 2) { Stop-Here "Không tạo được tài khoản phụ huynh." }   # 2: mật khẩu quá ngắn, hỏi lại
+    & $python -c $hasParent
+}
+
+Step "Server đang chạy tại $url"
+Write-Host "Đăng nhập bằng tài khoản 'parent'. Trình duyệt cảnh báo chứng chỉ vì đây là chứng chỉ tự ký của phòng lab: chọn tiếp tục."
+Write-Host "GIỮ NGUYÊN cửa sổ này. Bấm Ctrl + C hoặc đóng cửa sổ là tắt server." -ForegroundColor Yellow
+Start-Job { Start-Sleep 4; Start-Process $using:url } | Out-Null
+& $python -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls\server.pem --ssl-keyfile .lab-tls\server.key --log-level warning

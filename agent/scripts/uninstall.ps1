@@ -3,8 +3,8 @@
   Gỡ OpenGuard Kids khỏi máy của trẻ. Phải nhập đúng tài khoản và mật khẩu phụ huynh.
 .DESCRIPTION
   Server kiểm tra mật khẩu và ghi sự kiện gỡ vào nhật ký. Sai mật khẩu hoặc không gặp được server thì
-  không thay đổi gì trên máy. Đúng thì: trả lại DNS, dừng và gỡ service, bỏ lối tắt, xóa dữ liệu trên máy.
-  Mã nguồn dự án và dữ liệu trên server được giữ nguyên.
+  không thay đổi gì trên máy. Đúng thì: trả lại DNS, dừng và gỡ service, bỏ lối tắt, xóa ứng dụng trong
+  Program Files và dữ liệu trên máy. Mã nguồn dự án và dữ liệu trên server được giữ nguyên.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
 #>
@@ -12,8 +12,11 @@ $ErrorActionPreference = "Stop"
 $agent = Split-Path $PSScriptRoot -Parent
 $repo = Split-Path $agent -Parent
 $dataDir = Join-Path $env:ProgramData "OpenGuardKids"
-$python = Join-Path $repo ".venv\Scripts\python.exe"
+$target = Join-Path $env:ProgramFiles "OpenGuardKids"
+$python = Join-Path $target ".venv\Scripts\python.exe"
+if (-not (Test-Path $python)) { $python = Join-Path $repo ".venv\Scripts\python.exe" }   # bản cài cũ, chạy tại thư mục dự án
 if (-not (Test-Path $python)) { $python = "python" }
+Set-Location $env:SystemRoot   # không đứng trong thư mục sắp xóa
 
 function Stop-Here([string]$text) { Write-Host "DỪNG: $text" -ForegroundColor Red; exit 1 }
 function Test-Admin {
@@ -42,17 +45,22 @@ if (Get-Service OpenGuardKids -ErrorAction SilentlyContinue) {
     if ($LASTEXITCODE -ne 0) { Stop-Here "Không gỡ được service. Đóng cửa sổ Services rồi chạy lại script này." }
 }
 
-if (Get-ScheduledTask -TaskName OpenGuardKidsVisibleTray -ErrorAction SilentlyContinue) {
-    Unregister-ScheduledTask -TaskName OpenGuardKidsVisibleTray -Confirm:$false
+foreach ($task in "OpenGuardKidsVisibleTray", "OpenGuardKidsStartService") {
+    if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $task -Confirm:$false }
 }
 # Chỉ đóng đúng biểu tượng khay của ứng dụng này
-$tray = Join-Path $agent "tray.py"
+$trays = (Join-Path $target "agent\tray.py"), (Join-Path $agent "tray.py")
 Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" |
-    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($tray) } |
+    Where-Object { $line = $_.CommandLine; $line -and ($trays | Where-Object { $line.Contains($_) }) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 $link = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\OpenGuard Kids.lnk"
-foreach ($path in $link, $dataDir) {
-    if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+foreach ($path in $link, $dataDir, $target) {
+    foreach ($try in 1..5) {   # service vừa dừng có thể còn giữ tệp vài giây
+        if (-not (Test-Path $path)) { break }
+        Remove-Item $path -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $path) { Start-Sleep 2 }
+    }
+    if (Test-Path $path) { Write-Warning "Chưa xóa hết $path. Khởi động lại máy rồi xóa thư mục này." }
 }
 Write-Host "Đã gỡ OpenGuard Kids khỏi máy này." -ForegroundColor Green

@@ -15,15 +15,15 @@ python -m unittest discover -s tests/integration -p test_agent_tls.py -v
 
 Cần Python x64 từ 3.11 có Tk, các gói trong `agent/requirements.txt` (pywin32, pystray, pillow...), một tài khoản Windows standard cho trẻ, và server thực hiện giao thức bên dưới. Đặt mã dịch vụ và Python ở vị trí chỉ administrator được ghi, ví dụ dưới Program Files. Đường dẫn mạng và chứng chỉ dưới đây là ví dụ. Dùng chứng chỉ máy chủ ở dạng PEM, một chứng chỉ trong file, đúng tên máy chủ.
 
-### Cài bằng một lệnh
+### Cài bằng `2_CAI_MAY_TRE.bat`
 
-Đặt dự án ở đường dẫn không dấu, ví dụ `C:\OpenGuardKids`. Chép `server.pem` (do `server.lab_tls` tạo trên máy chủ) vào `.lab-tls\`. Mở PowerShell bằng "Run as administrator" tại thư mục gốc:
+Cách dùng nằm trong [README chính](../README.md). Tệp này gọi `agent/scripts/install.ps1`; khi cần tham số, chạy trực tiếp trong PowerShell quản trị:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -Server https://localhost:8443 -ChildAccount "$env:COMPUTERNAME\Child"
+powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -ChildAccount Child -DnsPort 15353 -EnableAppEnforcement
 ```
 
-Script cài thư viện, tạo thư mục dữ liệu, hỏi mã ghép 8 ký tự, cài service, tạo lối tắt Start Menu và mở biểu tượng khay mỗi khi trẻ đăng nhập. Script không đổi DNS của Windows. Sau đó mở "OpenGuard Kids" trong tài khoản của trẻ, rồi chạy `Start-Service OpenGuardKids` ở cửa sổ quản trị.
+Script chép `agent/` vào `C:\Program Files\OpenGuardKids` kèm môi trường Python riêng, để trẻ đọc được nhưng không sửa được mã mà service chạy bằng quyền SYSTEM. Khi trẻ đăng nhập, hai tác vụ của Windows mở biểu tượng khay (quyền của trẻ) và bật service (quyền SYSTEM). Service không đặt tự khởi động cùng Windows, vì nó tự dừng nếu sau 30 giây không thấy biểu tượng khay.
 
 ### Gỡ cài đặt
 
@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
 
 Phải nhập tài khoản và mật khẩu phụ huynh. Server kiểm tra mật khẩu (sai 5 lần thì khóa 15 phút), thu hồi thiết bị và ghi "Gỡ OpenGuard Kids khỏi máy của trẻ" vào nhật ký. Sai mật khẩu hoặc không gặp được server thì máy không bị thay đổi gì. Mật khẩu không được lưu trên máy của trẻ.
 
-Đây là quy trình gỡ hợp pháp, không phải cơ chế chống gỡ: người có quyền Administrator vẫn dừng và gỡ service được bằng công cụ của Windows. Vì vậy tài khoản của trẻ phải là tài khoản standard. Nếu server không còn dữ liệu của máy này, gỡ tay bằng bốn lệnh: `agent\scripts\dns_disable.ps1` (nếu đã bật DNS toàn máy), `python agent/service.py stop`, `python agent/service.py remove`, `Unregister-ScheduledTask -TaskName OpenGuardKidsVisibleTray`.
+Đây là quy trình gỡ hợp pháp, không phải cơ chế chống gỡ: người có quyền Administrator vẫn dừng và gỡ service được bằng công cụ của Windows. Vì vậy tài khoản của trẻ phải là tài khoản standard. Nếu server không còn dữ liệu của máy này, gỡ tay bằng các lệnh: `agent\scripts\dns_disable.ps1` (nếu đã bật DNS toàn máy), `python agent/service.py stop`, `python agent/service.py remove`, `Unregister-ScheduledTask -TaskName OpenGuardKids*`, rồi xóa `C:\Program Files\OpenGuardKids` và `C:\ProgramData\OpenGuardKids`.
 
 ### Cài từng bước (khi cần tìm lỗi)
 
@@ -85,7 +85,3 @@ Các phép đo trên máy trẻ, tích hợp TV2/TV3 và video cần bản tri�
 ## TV1 + TV2 integration
 
 See root README and docs/PROTOCOL.md for implemented contract. Enrollment accepts --enable-filters --dns-port 15353 and --lab-username COMPUTER\Child. Use --enable-app-enforcement only on an isolated consenting test account. New enrollment stores identity in device.dpapi protected by machine DPAPI and private ACL.
-
-### Optional visible-tray start on logon (VM only)
-
-After enrollment, register the tray for the designated standard lab account using agent/scripts/register_tray.ps1, providing the installed Python executable and agent folder. The tray is not hidden. Service remains manually started and stops if the tray is missing. Remove the task using Unregister-ScheduledTask -TaskName OpenGuardKidsVisibleTray when uninstalling. Do not run the script on a real child account before acceptance testing.

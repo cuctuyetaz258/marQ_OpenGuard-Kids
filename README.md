@@ -17,63 +17,38 @@ Hướng dẫn này chạy server và Agent trên **cùng một máy thử nghi�
 
 ### Bước 1. Chuẩn bị
 
-- Cài [Python 3.11 trở lên](https://www.python.org/downloads/) bản x64: chọn **Add python.exe to PATH**, rồi **Customize installation** → **Install Python for all users** (nếu không, tài khoản của trẻ không mở được ứng dụng). Cài [Git](https://git-scm.com/) (hoặc tải mã nguồn dạng ZIP).
-- Mở PowerShell bằng **Run as administrator**, dùng cửa sổ này cho mọi bước. Đường dẫn dự án không được có dấu tiếng Việt.
+1. Cài [Python 3.11 trở lên](https://www.python.org/downloads/) bản x64: chọn **Add python.exe to PATH**, rồi **Customize installation** → **Install Python for all users**.
+2. Tải dự án: nút **Code** → **Download ZIP**, rồi giải nén (hoặc `git clone`).
 
-```powershell
-git clone https://github.com/cuctuyetaz258/marQ_OpenGuard-Kids.git C:\OpenGuardKids
-cd C:\OpenGuardKids
-# Chỉ quản trị viên được sửa mã, vì service chạy bằng quyền SYSTEM
-icacls . /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
-# Tài khoản thường để đóng vai trẻ (Windows hỏi mật khẩu cho tài khoản này)
-net user Child * /add
-```
+### Bước 2. Bật server
 
-### Bước 2. Tạo server (chỉ làm một lần)
+Bấm đúp **`1_BAT_SERVER.bat`**. Lần đầu, đặt mật khẩu cho tài khoản phụ huynh `parent` (từ 10 ký tự). Trang <https://localhost:8443> tự mở; trình duyệt cảnh báo vì đây là chứng chỉ tự ký của phòng lab, chọn tiếp tục.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r server/requirements.txt -r agent/requirements.txt
-.\.venv\Scripts\python.exe -m server.lab_tls --host localhost
-.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))" | Set-Content -Encoding ascii .lab-tls\master.key
-$env:OGK_DB = "openguard.sqlite"
-.\.venv\Scripts\python.exe -m server.seed parent
-```
+Đăng nhập, thêm một trẻ (tên giả), bấm **+ Ghép thiết bị** để lấy mã 8 ký tự (hạn 10 phút). Giữ nguyên cửa sổ server.
 
-Lệnh cuối tạo tài khoản phụ huynh tên `parent` và hỏi mật khẩu (từ 10 ký tự). Thư mục `.lab-tls` chứa khóa bí mật và tệp `openguard.sqlite` chứa dữ liệu: cả hai không được đưa lên Git. Mất `master.key` thì không mở lại được dữ liệu cũ.
+### Bước 3. Cài cho tài khoản của trẻ
 
-### Bước 3. Chạy server và tạo mã ghép
+Bấm đúp **`2_CAI_MAY_TRE.bat`**, đồng ý cấp quyền quản trị, rồi nhập tên tài khoản Windows của trẻ (chưa có thì được hỏi tạo mới) và mã ghép. Đợi dòng `XONG`.
 
-Mỗi lần mở lại máy, chạy bốn lệnh này (từ thư mục gốc) và giữ nguyên cửa sổ:
+### Bước 4. Kiểm tra
 
-```powershell
-$env:OGK_DB = "openguard.sqlite"
-$env:OGK_SERVER_HOST = "localhost"
-$env:OGK_MASTER_KEY = (Get-Content .lab-tls\master.key).Trim()
-.\.venv\Scripts\python.exe -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls/server.pem --ssl-keyfile .lab-tls/server.key
-```
-
-Mở <https://localhost:8443>. Trình duyệt cảnh báo vì đây là chứng chỉ tự ký của phòng lab (hạn 14 ngày); chọn tiếp tục. Đăng nhập, thêm một trẻ (tên giả), bấm **+ Ghép thiết bị** để lấy mã 8 ký tự (hạn 10 phút).
-
-### Bước 4. Cài Agent
-
-Mở **cửa sổ PowerShell quản trị thứ hai** tại `C:\OpenGuardKids`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -Server https://localhost:8443 -ChildAccount "$env:COMPUTERNAME\Child"
-```
-
-Nhập mã ghép khi được hỏi (mã không hiện khi gõ). Có dòng `XONG` là cài được. Sau đó:
-
-1. Đăng nhập vào tài khoản `Child` (dùng **Switch user** để server vẫn chạy). "OpenGuard Kids" tự mở; nếu chưa thấy, mở từ Start Menu.
-2. Quay lại cửa sổ quản trị, chạy `Start-Service OpenGuardKids`. Trang phụ huynh hiện thiết bị "Đang kết nối".
-
-Service dừng khi biểu tượng khay không chạy, để trẻ luôn biết máy đang được quản lý. Sau khi khởi động lại máy, cần chạy lại bước 3 và `Start-Service OpenGuardKids`.
+Dùng **Switch user** để đăng nhập tài khoản của trẻ. OpenGuard Kids tự mở, biểu tượng nằm ở khay hệ thống, và trang phụ huynh hiện thiết bị "Đang kết nối". Từ lần sau, mỗi khi trẻ đăng nhập ứng dụng tự chạy; chỉ cần bật lại server bằng `1_BAT_SERVER.bat`.
 
 Mặc định Agent quản lý thời gian và **chỉ ghi nhận** ứng dụng bị cấm. Hai chức năng sau phải bật riêng:
 
-- Đóng ứng dụng bị cấm của tài khoản trẻ: thêm `-EnableAppEnforcement` vào lệnh cài.
+- Đóng ứng dụng bị cấm của tài khoản trẻ: cài bằng lệnh `powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -EnableAppEnforcement` (PowerShell quản trị).
 - Lọc web cho toàn máy (đổi DNS của Windows): làm theo [hướng dẫn bộ lọc](docs/HUONG_DAN_CAI_BO_LOC.md), chỉ trên máy ảo hoặc máy lab.
+
+### Hai tệp .bat làm gì
+
+Mở bằng Notepad là đọc được. Mỗi tệp chỉ gọi một script PowerShell:
+
+| Tệp | Script | Các việc theo thứ tự |
+|---|---|---|
+| `1_BAT_SERVER.bat` | [`server/start_server.ps1`](server/start_server.ps1) | Cài thư viện → tạo chứng chỉ TLS và khóa mã hóa → đặt mật khẩu phụ huynh → chạy server. Các lần sau chỉ chạy server |
+| `2_CAI_MAY_TRE.bat` | [`agent/scripts/install.ps1`](agent/scripts/install.ps1) | Chép agent vào `Program Files` → tạo thư mục dữ liệu chỉ quản trị viên được ghi → ghép bằng mã → cài service → tạo lối tắt và tự mở khi trẻ đăng nhập |
+
+Thư mục `.lab-tls` chứa khóa bí mật, `openguard.sqlite` chứa dữ liệu; cả hai không được đưa lên Git. Mất `.lab-tls\master.key` thì không mở lại được dữ liệu cũ.
 
 ### Gỡ cài đặt
 
@@ -89,16 +64,17 @@ Nhập tài khoản và mật khẩu phụ huynh. Đúng thì script trả lại
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `Mã ghép sai hoặc đã hết hạn` | Tạo mã mới trên trang phụ huynh rồi chạy lại lệnh cài |
-| `Không kết nối được tới https://localhost:8443` | Server ở bước 3 chưa chạy, hoặc cửa sổ đã đóng |
-| `Máy này đã cài rồi` | Chạy `uninstall.ps1` trước khi cài lại |
-| `Python đang cài riêng cho ...` | Gỡ Python, cài lại với **Install Python for all users**, xóa thư mục `.venv` rồi làm lại bước 2 (giữ nguyên `.lab-tls`, chỉ chạy hai lệnh đầu) |
-| Service tự dừng sau khoảng 30 giây | "OpenGuard Kids" chưa mở trong tài khoản của trẻ. Mở rồi chạy lại `Start-Service OpenGuardKids` |
-| Trang phụ huynh báo sai mật khẩu nhiều lần | Đợi 15 phút (khóa sau 5 lần sai) |
+| Windows hiện "Windows protected your PC" | Tệp tải từ mạng nên Windows hỏi lại: **More info** → **Run anyway** |
+| `Cần Python 3.11 trở lên` | Cài Python theo bước 1, đóng cửa sổ rồi mở lại tệp `.bat` |
+| `Python đang cài riêng cho một tài khoản` | Gỡ Python, cài lại với **Install Python for all users** |
+| `Mã ghép sai hoặc đã hết hạn` | Tạo mã mới trên trang phụ huynh rồi nhập lại |
+| `Không kết nối được tới https://localhost:8443` | Server chưa chạy. Bấm đúp `1_BAT_SERVER.bat` |
+| `Máy này đã cài rồi` | Gỡ cài đặt trước khi cài lại |
+| Trang phụ huynh báo thử lại sau 15 phút | Đã nhập sai mật khẩu 5 lần, đợi hết 15 phút |
 
 ## Chạy thử bằng Agent mô phỏng (không cài gì vào Windows)
 
-Làm bước 1 đến 3 ở trên để có server và mã ghép. Mở PowerShell thứ hai tại thư mục gốc, chạy Agent mô phỏng:
+Làm bước 1 và 2 ở trên để có server và mã ghép. Mở PowerShell thứ hai tại thư mục gốc, chạy Agent mô phỏng:
 
 ```powershell
 .\.venv\Scripts\python.exe demo/lab_agent.py --server https://localhost:8443 --cert .lab-tls/server.pem
@@ -124,7 +100,8 @@ Suite có unit test quota, DNS/app rules, kiểm chứng TLS/pin, API integratio
 | `agent/sync.py`, `agent/filter_runtime.py` | TLS pin, HMAC, TV2 lifecycle và callback |
 | `agent/filters/`, `agent/scripts/` | TV2 DNS, app controller, category data, script lab |
 | `server/main.py`, `server/models.py`, `server/security.py` | API và WSS, schema migration v1, token/scrypt/AES-GCM |
-| `server/seed.py`, `server/lab_tls.py` | Tạo tài khoản và TLS localhost |
+| `1_BAT_SERVER.bat`, `2_CAI_MAY_TRE.bat` | Bật server; cài Agent cho tài khoản của trẻ |
+| `server/seed.py`, `server/lab_tls.py`, `server/start_server.ps1` | Tạo tài khoản và TLS localhost, bật server |
 | `server/migrations/` | Hướng dẫn version schema |
 | `server/routes/` | Khung phân module từ plan; API hiện tập trung tại main.py |
 | `dashboard/parent/` | Giao diện HTML/CSS/JS responsive, dùng cùng origin |
