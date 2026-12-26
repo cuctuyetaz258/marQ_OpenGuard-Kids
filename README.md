@@ -11,26 +11,94 @@
 | TV3 | `server/`, `dashboard/parent/` | FastAPI, SQLAlchemy/SQLite, ghép thiết bị, phát luật ký HMAC, báo cáo và điều khiển |
 | Cả nhóm | `tests/`, `docs/`, `demo/` | Kiểm thử, báo cáo, hướng dẫn và demo |
 
-## Chạy demo tích hợp an toàn (không đổi DNS hoặc khóa Windows)
+## Cài đặt trên máy sạch (Windows 10/11)
 
-Yêu cầu Python 3.11+, PowerShell (Windows). Chạy các lệnh tại thư mục gốc.
+Hướng dẫn này chạy server và Agent trên **cùng một máy thử nghiệm**. Không dùng trên máy hoặc tài khoản thật của trẻ em.
+
+### Bước 1. Chuẩn bị
+
+- Cài [Python 3.11 trở lên](https://www.python.org/downloads/) bản x64: chọn **Add python.exe to PATH**, rồi **Customize installation** → **Install Python for all users** (nếu không, tài khoản của trẻ không mở được ứng dụng). Cài [Git](https://git-scm.com/) (hoặc tải mã nguồn dạng ZIP).
+- Mở PowerShell bằng **Run as administrator**, dùng cửa sổ này cho mọi bước. Đường dẫn dự án không được có dấu tiếng Việt.
+
+```powershell
+git clone https://github.com/cuctuyetaz258/marQ_OpenGuard-Kids.git C:\OpenGuardKids
+cd C:\OpenGuardKids
+# Chỉ quản trị viên được sửa mã, vì service chạy bằng quyền SYSTEM
+icacls . /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
+# Tài khoản thường để đóng vai trẻ (Windows hỏi mật khẩu cho tài khoản này)
+net user Child * /add
+```
+
+### Bước 2. Tạo server (chỉ làm một lần)
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r server/requirements.txt -r agent/requirements.txt pytest httpx
+.\.venv\Scripts\python.exe -m pip install -r server/requirements.txt -r agent/requirements.txt
 .\.venv\Scripts\python.exe -m server.lab_tls --host localhost
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))" | Set-Content -Encoding ascii .lab-tls\master.key
 $env:OGK_DB = "openguard.sqlite"
-$env:OGK_MASTER_KEY = & .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
-$env:OGK_SERVER_HOST = "localhost"
 .\.venv\Scripts\python.exe -m server.seed parent
+```
+
+Lệnh cuối tạo tài khoản phụ huynh tên `parent` và hỏi mật khẩu (từ 10 ký tự). Thư mục `.lab-tls` chứa khóa bí mật và tệp `openguard.sqlite` chứa dữ liệu: cả hai không được đưa lên Git. Mất `master.key` thì không mở lại được dữ liệu cũ.
+
+### Bước 3. Chạy server và tạo mã ghép
+
+Mỗi lần mở lại máy, chạy bốn lệnh này (từ thư mục gốc) và giữ nguyên cửa sổ:
+
+```powershell
+$env:OGK_DB = "openguard.sqlite"
+$env:OGK_SERVER_HOST = "localhost"
+$env:OGK_MASTER_KEY = (Get-Content .lab-tls\master.key).Trim()
 .\.venv\Scripts\python.exe -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls/server.pem --ssl-keyfile .lab-tls/server.key
 ```
 
-- `server.seed` và server dùng chung CSDL ở `OGK_DB_PATH` (hoặc `OGK_DB`). Mở PowerShell mới thì đặt lại cả ba biến trước khi chạy server.
-- Lưu khóa `OGK_MASTER_KEY` riêng an toàn; phải dùng đúng khóa khi mở lại cùng CSDL. Không đưa khóa, file DB hoặc TLS private key lên Git.
-- Mở [https://localhost:8443](https://localhost:8443) và xác minh chứng chỉ lab được tạo hiện tại. Chứng chỉ tự ký chỉ dành cho localhost thử nghiệm; không dùng cho production.
-- Đăng nhập bằng tài khoản vừa tạo. Thêm trẻ (biệt danh giả), nhấn **Ghép thiết bị**.
-- Mở PowerShell thứ hai tại thư mục gốc, chạy Agent mô phỏng:
+Mở <https://localhost:8443>. Trình duyệt cảnh báo vì đây là chứng chỉ tự ký của phòng lab (hạn 14 ngày); chọn tiếp tục. Đăng nhập, thêm một trẻ (tên giả), bấm **+ Ghép thiết bị** để lấy mã 8 ký tự (hạn 10 phút).
+
+### Bước 4. Cài Agent
+
+Mở **cửa sổ PowerShell quản trị thứ hai** tại `C:\OpenGuardKids`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -Server https://localhost:8443 -ChildAccount "$env:COMPUTERNAME\Child"
+```
+
+Nhập mã ghép khi được hỏi (mã không hiện khi gõ). Có dòng `XONG` là cài được. Sau đó:
+
+1. Đăng nhập vào tài khoản `Child` (dùng **Switch user** để server vẫn chạy). "OpenGuard Kids" tự mở; nếu chưa thấy, mở từ Start Menu.
+2. Quay lại cửa sổ quản trị, chạy `Start-Service OpenGuardKids`. Trang phụ huynh hiện thiết bị "Đang kết nối".
+
+Service dừng khi biểu tượng khay không chạy, để trẻ luôn biết máy đang được quản lý. Sau khi khởi động lại máy, cần chạy lại bước 3 và `Start-Service OpenGuardKids`.
+
+Mặc định Agent quản lý thời gian và **chỉ ghi nhận** ứng dụng bị cấm. Hai chức năng sau phải bật riêng:
+
+- Đóng ứng dụng bị cấm của tài khoản trẻ: thêm `-EnableAppEnforcement` vào lệnh cài.
+- Lọc web cho toàn máy (đổi DNS của Windows): làm theo [hướng dẫn bộ lọc](docs/HUONG_DAN_CAI_BO_LOC.md), chỉ trên máy ảo hoặc máy lab.
+
+### Gỡ cài đặt
+
+Server phải đang chạy. Trong PowerShell quản trị:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
+```
+
+Nhập tài khoản và mật khẩu phụ huynh. Đúng thì script trả lại DNS, gỡ service, xóa dữ liệu trên máy và ghi vào "Lịch sử thay đổi". Sai mật khẩu hoặc không gặp được server thì không gỡ gì. Chi tiết và cách cài từng bước: [agent/README.md](agent/README.md).
+
+### Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `Mã ghép sai hoặc đã hết hạn` | Tạo mã mới trên trang phụ huynh rồi chạy lại lệnh cài |
+| `Không kết nối được tới https://localhost:8443` | Server ở bước 3 chưa chạy, hoặc cửa sổ đã đóng |
+| `Máy này đã cài rồi` | Chạy `uninstall.ps1` trước khi cài lại |
+| `Python đang cài riêng cho ...` | Gỡ Python, cài lại với **Install Python for all users**, xóa thư mục `.venv` rồi làm lại bước 2 (giữ nguyên `.lab-tls`, chỉ chạy hai lệnh đầu) |
+| Service tự dừng sau khoảng 30 giây | "OpenGuard Kids" chưa mở trong tài khoản của trẻ. Mở rồi chạy lại `Start-Service OpenGuardKids` |
+| Trang phụ huynh báo sai mật khẩu nhiều lần | Đợi 15 phút (khóa sau 5 lần sai) |
+
+## Chạy thử bằng Agent mô phỏng (không cài gì vào Windows)
+
+Làm bước 1 đến 3 ở trên để có server và mã ghép. Mở PowerShell thứ hai tại thư mục gốc, chạy Agent mô phỏng:
 
 ```powershell
 .\.venv\Scripts\python.exe demo/lab_agent.py --server https://localhost:8443 --cert .lab-tls/server.pem
@@ -38,13 +106,10 @@ $env:OGK_SERVER_HOST = "localhost"
 
 Nhập mã ghép từ dashboard. Các lệnh: `status`, `domain example.org`, `more` (xin thêm giờ), `wrong` (báo chặn nhầm), `quit`. Tạo quy tắc chặn tên miền thử nghiệm trên dashboard, gọi lại `domain` sau khi cập nhật. Làm mới dashboard để xem báo cáo, phản hồi yêu cầu và gửi lệnh +15 phút. Demo sử dụng HTTPS/WSS thực, nhưng mô phỏng phiên trẻ, không khóa máy, không sửa mạng.
 
-## Triển khai Agent Windows thực
-
-Xem [agent/README.md](agent/README.md) để tạo thư mục ACL, ghép thiết bị, cài service và mở tray. Chỉ tiến hành trên VM/PC lab có tài khoản standard riêng. Enroll hỗ trợ `--enable-filters --dns-port 15353 --lab-username COMPUTER\Child`; thêm `--enable-app-enforcement` mới đóng ứng dụng thuộc tài khoản lab. DNS port 53 và script đổi DNS/firewall chỉ chạy riêng trên VM theo [hướng dẫn TV2](docs/HUONG_DAN_CAI_BO_LOC.md), không chạy tự động. Khi dừng, thực hiện khôi phục DNS theo hướng dẫn TV2.
-
 ## Kiểm thử
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install pytest httpx
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 

@@ -50,6 +50,12 @@ if (-not (Test-Path $python)) {
     python -m venv (Join-Path $repo ".venv")
     if ($LASTEXITCODE -ne 0) { Stop-Here "Không tạo được môi trường .venv." }
 }
+# Python cài riêng cho một người thì tài khoản khác không đọc được, trẻ sẽ không mở được biểu tượng khay
+$base = "$(& $python -c 'import sys; print(sys.base_prefix)')".Trim()
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+if ($base -like "$env:SystemDrive\Users\*" -and $sid -ne $me) {
+    Stop-Here "Python đang cài riêng cho một tài khoản ($base) nên '$ChildAccount' không dùng được. Cài lại Python, chọn 'Install Python for all users', rồi xóa thư mục .venv."
+}
 & $python -m pip install -q -r (Join-Path $agent "requirements.txt")
 if ($LASTEXITCODE -ne 0) { Stop-Here "Cài thư viện thất bại. Kiểm tra kết nối mạng." }
 
