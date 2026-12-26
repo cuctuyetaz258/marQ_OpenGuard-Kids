@@ -24,7 +24,7 @@ def build_router(db, parent, device_for, audit, clean, fail, command, upload):
             approved = body.get("approved")
             if type(approved) is not bool:
                 fail(422, "approved must be boolean")
-            answer = clean(body.get("response"), 250)
+            answer = clean(body.get("response") or "", 250, True)  # lý do không bắt buộc
             if (
                 run(
                     conn,

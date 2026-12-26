@@ -97,7 +97,7 @@ class DomainFilter:
         hit = in_suffix_set(d, p.blocked_domains)
         if hit:
             return make(BLOCK_ACTION, "parent_block", hit,
-                        reason=f"Trang {subject} đã được bố mẹ thêm vào danh sách chặn.")
+                        reason=f"Trang {subject} đã được phụ huynh thêm vào danh sách chặn.")
 
         # 4. Chống đi vòng: DNS-over-HTTPS, VPN, proxy web (bật bằng cờ block_doh)
         if p.block_doh:

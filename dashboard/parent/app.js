@@ -20,6 +20,11 @@ function button(label, fn, cls) {
   return b;
 }
 
+// Tên đăng nhập chung chung và tên kỹ thuật được đổi thành cách gọi quen thuộc
+function who(name) {
+  return { parent: "Phụ huynh", admin: "Quản trị viên", device: "Máy của trẻ" }[name] || name;
+}
+
 function notify(message) {
   $("message").textContent = message;
 }
@@ -76,7 +81,7 @@ function loggedIn(user) {
   $("logout").hidden = false;
   const roleLabel =
     role === "admin" ? " (Quản trị)" : role === "child-view" ? " (Chế độ chỉ xem)" : "";
-  $("greeting").textContent = "Xin chào, " + user.username + roleLabel;
+  $("greeting").textContent = "Xin chào, " + who(user.username) + roleLabel;
   applyRoleUI();
 }
 
@@ -340,6 +345,8 @@ const POLICY_LABELS = {
   allowed_apps: "Ứng dụng cho phép",
 };
 
+const DETAIL_LABELS = { name: "Tên", device_id: "Mã thiết bị", devices: "Số thiết bị" };
+
 function fmtVal(v) {
   if (v === true) return "Bật";
   if (v === false) return "Tắt";
@@ -400,7 +407,7 @@ function buildAuditDetails(a) {
   }
   if (newObj && typeof newObj === "object") {
     for (const [k, v] of Object.entries(newObj)) {
-      wrap.append(txt("p", `• ${k}: ${fmtVal(v)}`));
+      wrap.append(txt("p", `• ${DETAIL_LABELS[k] || k}: ${fmtVal(v)}`));
     }
     return wrap;
   }
@@ -461,8 +468,8 @@ async function reports() {
             button(
               v ? "Đồng ý" : "Từ chối",
               async () => {
-                const response = prompt("Phản hồi cho trẻ:", v ? "Đồng ý" : "Chưa thể đồng ý");
-                if (!response) return;
+                const response = prompt("Lý do " + (v ? "đồng ý" : "từ chối") + " (trẻ được xem, có thể để trống):", "");
+                if (response === null) return;
                 await api("/parent/requests/" + x.id + "/respond", { approved: v, response });
                 await reports();
               },
@@ -482,7 +489,7 @@ async function reports() {
       const n = txt("div", "", "item");
       const label = AUDIT_ACTIONS[a.action] || a.action;
       n.append(
-        txt("strong", a.actor + " · " + label),
+        txt("strong", who(a.actor) + " · " + label),
         txt("p", new Date(a.ts * 1000).toLocaleString("vi-VN") + " · IP: " + a.ip)
       );
       const d = document.createElement("details");

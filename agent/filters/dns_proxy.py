@@ -13,7 +13,8 @@ Cách hoạt động (xem sơ đồ M1 trong docs/BaoCaoKyThuatMang.md)::
 Chạy thử độc lập (không cần quyền admin nếu dùng cổng khác 53)::
 
     python -m agent.filters.dns_proxy --port 15353
-    nslookup -port=15353 tiktok.com 127.0.0.1
+    python tests/network/dns_query.py tiktok.com --port 15353
+    (không dùng nslookup -port: bản trên Windows 11 vẫn gửi tới cổng 53, đã bắt gói xác nhận)
 
 TV1 tích hợp vào Windows Service::
 

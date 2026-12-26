@@ -1,4 +1,4 @@
-"""OpenGuard Kids - giao diện cho trẻ (NT1, NT5, NT6): biểu tượng khay, cửa sổ "Góc của em", IPC.
+"""OpenGuard Kids - giao diện cho trẻ (NT1, NT5, NT6): biểu tượng khay, cửa sổ thông tin, IPC.
 
 Biểu tượng khay hệ thống là bắt buộc: nếu không hiện được, chương trình thoát mà không kết nối
 service, và service tự dừng (đề bài F5: "Nếu không thể hiển thị biểu tượng, agent phải tự dừng").
@@ -24,7 +24,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from agent.audit_text import describe
+from agent.audit_text import answers, describe, number, reason_line, who
 from agent.emergency import EMERGENCY_NUMBERS_INFO
 
 BG = "#f2f6f4"
@@ -226,7 +226,7 @@ class TrayIcon:
                 self._image(),
                 "OpenGuard Kids đang chạy",
                 pystray.Menu(
-                    item("Mở Góc của em", "open", default=True),
+                    item("Mở OpenGuard Kids", "open", default=True),
                     item("Ứng dụng này ghi nhận gì về em?", "privacy"),
                     item("Trợ giúp khẩn cấp 111", "emergency"),
                 ),
@@ -272,9 +272,11 @@ class ChildTrayUI:
         self.actions = actions if actions is not None else queue.Queue()
         self._popup_times: dict[str, float] = {}
         self._drawn = None  # dữ liệu đã vẽ, để chỉ vẽ lại khi có thay đổi
+        self.tab = "rules"
+        self._audit_seen = None  # id mục nhật ký mới nhất trẻ đã xem, để đếm số tin mới
 
         self.root = tk.Tk()
-        self.root.title("OpenGuard Kids · Góc của em")
+        self.root.title("OpenGuard Kids")
         self.root.configure(bg=BG)
 
         self._build_header()
@@ -301,7 +303,7 @@ class ChildTrayUI:
         bar.pack_propagate(False)
         tk.Label(
             bar,
-            text="OpenGuard Kids · Hôm nay em đã dùng gì?",
+            text="OpenGuard Kids · Thông tin sử dụng máy",
             bg=GREEN,
             fg="white",
             font=("Segoe UI", 13, "bold"),
@@ -331,8 +333,22 @@ class ChildTrayUI:
             (self.reason_text, TEXT, ("Segoe UI", 9)),
         ):
             tk.Label(
-                summary, textvariable=var, bg=GREEN_LIGHT, fg=color, font=font, anchor="w", wraplength=470, justify="left"
+                summary, textvariable=var, bg=GREEN_LIGHT, fg=color, font=font, anchor="w", wraplength=490, justify="left"
             ).pack(fill="x", pady=1)
+
+        tabs = tk.Frame(self.root, bg=BG)
+        tabs.pack(fill="x", padx=16, pady=(6, 0))
+        self.tab_buttons = {}
+        for column, name in enumerate(("rules", "today")):
+            tabs.columnconfigure(column, weight=1, uniform="tab")
+            b = tk.Button(tabs, relief="flat", bd=0, pady=7, command=lambda n=name: self.select_tab(n))
+            b.grid(row=0, column=column, sticky="ew", padx=(0, 4) if column == 0 else (4, 0))
+            self.tab_buttons[name] = b
+        # Chấm đỏ kèm số, như các ứng dụng quen thuộc
+        self.badge = tk.Canvas(self.tab_buttons["rules"], width=22, height=22, highlightthickness=0, cursor="hand2")
+        self.badge.create_oval(1, 1, 20, 20, fill="#e02424", outline="")
+        self.badge.create_text(11, 11, tags="count", fill="white", font=("Segoe UI", 8, "bold"))
+        self.badge.bind("<Button-1>", lambda _e: self.select_tab("rules"))
 
         area = tk.Frame(self.root, bg=BG)
         area.pack(fill="both", expand=True, padx=(16, 0), pady=4)
@@ -352,6 +368,27 @@ class ChildTrayUI:
 
         self.root.bind("<MouseWheel>", wheel)
         self.canvas = canvas
+
+    def select_tab(self, name: str):
+        self.tab = name
+        self._drawn = None
+        self.refresh()
+        self.canvas.yview_moveto(0)
+
+    def _paint_tabs(self, news: int):
+        labels = {"today": "Hôm nay em đã dùng gì?", "rules": "Quy tắc và yêu cầu"}
+        for name, b in self.tab_buttons.items():
+            active = name == self.tab
+            b.configure(
+                text=labels[name], bg=GREEN if active else GREEN_LIGHT, fg="white" if active else GREEN,
+                font=("Segoe UI", 10, "bold" if active else "normal"),
+            )
+        if news:
+            self.badge.configure(bg=self.tab_buttons["rules"]["bg"])
+            self.badge.itemconfigure("count", text=str(news) if news < 10 else "9+")
+            self.badge.place(relx=1, x=-10, rely=0.5, anchor="e")
+        else:
+            self.badge.place_forget()
 
     # ------------------------------------------------------------ ẩn/hiện và menu khay
     def hide_to_tray_on_close(self):
@@ -401,12 +438,12 @@ class ChildTrayUI:
     def _ask_more_time(self):
         if self.on_request_more_time:
             self.on_request_more_time("Em xin thêm 15 phút để học bài")
-            self._popup("Đã ghi nhận yêu cầu", "Yêu cầu xin thêm giờ sẽ được gửi tới bố mẹ ngay khi máy có kết nối.")
+            self._popup("Đã ghi nhận yêu cầu", "Yêu cầu xin thêm giờ sẽ được gửi tới phụ huynh ngay khi máy có kết nối.")
 
     def _report_wrong(self):
         if self.on_report_wrong_block:
             self.on_report_wrong_block("Trang học tập bị chặn nhầm")
-            self._popup("Đã ghi nhận báo cáo", "Bố mẹ sẽ kiểm tra giúp em nhé!")
+            self._popup("Đã ghi nhận báo cáo", "Phụ huynh sẽ kiểm tra giúp em nhé!")
 
     def show_privacy_dialog(self):
         """NT1: Hộp thoại minh bạch tách riêng."""
@@ -427,7 +464,7 @@ class ChildTrayUI:
         items = [
             "✓ Tên ứng dụng và thời gian em sử dụng mỗi ngày.",
             "✓ Tên miền trang web (chỉ tên trang, không lưu đường dẫn đầy đủ).",
-            "✓ Số lần chặn và lý do bố mẹ đặt quy tắc.",
+            "✓ Số lần chặn và lý do phụ huynh đặt quy tắc.",
             "✗ KHÔNG chụp ảnh màn hình.",
             "✗ KHÔNG ghi lại phím bấm hay mật khẩu.",
             "✗ KHÔNG đọc tin nhắn riêng tư của em.",
@@ -486,7 +523,7 @@ class ChildTrayUI:
             if val:
                 canvas.create_rectangle(bar_x, y + 2, bar_x + max(6, bar_w), y + 18, fill=color, outline="")
             canvas.create_text(
-                bar_x + 208, y + 9, text=f"{val:g} {unit}", anchor="w", fill=TEXT, font=("Segoe UI", 9, "bold")
+                bar_x + 208, y + 9, text=f"{number(val)} {unit}", anchor="w", fill=TEXT, font=("Segoe UI", 9, "bold")
             )
 
     def _handle_notifications(self, view: dict):
@@ -499,7 +536,7 @@ class ChildTrayUI:
 
         # NT4: Thông báo lý do và tác giả khi có chặn mới
         for reason, author in view.get("notices") or []:
-            show("Đã chặn theo quy tắc", f"{reason}\n\nNgười đặt luật: {author}", RED)
+            show("Đã chặn theo quy tắc", f"{reason}\n\nNgười đặt quy tắc: {who(author)}", RED)
 
         # F1: Cảnh báo mốc thời gian 10/5/1/0 phút
         for w in view.get("warnings") or []:
@@ -525,26 +562,38 @@ class ChildTrayUI:
             self.time_text.set("Đang chờ kết nối dịch vụ OpenGuard Kids...")
         elif remaining is not None:
             mins, secs = divmod(int(remaining), 60)
-            self.time_text.set(f"Thời gian còn lại: {mins} phút {secs:02d} giây")
+            hours = f"{mins // 60} giờ " if mins >= 60 else ""
+            self.time_text.set(f"Em còn {hours}{mins % 60} phút {secs:02d} giây dùng máy hôm nay")
         else:
             self.time_text.set("Đang chờ kết nối dịch vụ OpenGuard Kids...")
-        self.summary_text.set(view.get("summary", "Chúc em có một ngày học tập thật vui!"))
-        author = policy.get("set_by") or policy.get("author") or "bố mẹ"
-        self.reason_text.set(f"Lý do từ {author}: {policy.get('reason', 'Quy định mặc định')}")
+        weekly = view.get("weekly") or {}
+        today, week = daily.get("blocked", 0), weekly.get("blocked", 0)
+        self.summary_text.set(
+            f"Hôm nay có {today} lần bị chặn, cả tuần có {week} lần." if week else "Tuần này chưa có gì bị chặn. Giỏi lắm!"
+        )
+        self.reason_text.set(reason_line(policy.get("set_by") or policy.get("author"), policy.get("reason")))
 
-        content = [daily, view.get("responses"), view.get("audit")]
+        requests, audit = weekly.get("requests") or [], view.get("audit") or []
+        # Mọi lần đổi quy tắc hay trả lời yêu cầu đều có một mục nhật ký với id tăng dần.
+        # Cửa sổ đang ẩn dưới khay thì chưa tính là trẻ đã xem.
+        newest = max((a.get("id", 0) for a in audit), default=0)
+        if (self.tab == "rules" and self.root.winfo_viewable()) or (self._audit_seen is None and "audit" in view):
+            self._audit_seen = newest
+        self._paint_tabs(news=sum(a.get("id", 0) > (self._audit_seen or 0) for a in audit) if self._audit_seen is not None else 0)
+
+        content = [self.tab, daily] if self.tab == "today" else [self.tab, requests, audit]
         if content != self._drawn:
             self._drawn = content
             position = self.canvas.yview()[0]
             for w in self.body.winfo_children():
                 w.destroy()
-            self._draw_content(daily, view.get("responses") or [], view.get("audit") or [])
+            self._draw_today(daily) if self.tab == "today" else self._draw_rules(requests, audit)
             self.root.update_idletasks()
             self.canvas.yview_moveto(position)
 
         self._handle_notifications(view)
 
-    def _draw_content(self, daily: dict, responses: list, audit: list):
+    def _draw_today(self, daily: dict):
         # Biểu đồ cùng nguồn dữ liệu với dashboard phụ huynh (NT5)
         apps = [(a.get("subject") or "Không rõ", round(a.get("seconds", 0) / 60, 1)) for a in daily.get("apps", [])]
         domains = [(d.get("subject") or "Không rõ", float(d.get("count", 0))) for d in daily.get("domains", [])]
@@ -552,20 +601,25 @@ class ChildTrayUI:
             ("/".join(str(int(x)) for x in reversed(d["date"].split("-")[1:])), round(d["seconds"] / 60, 1))
             for d in daily.get("usage_by_day", [])
         ]
-        if responses:
-            card = self._card("Lời nhắn từ bố mẹ")
-            for msg in responses[:3]:
-                self._line(card, "• " + msg)
         self._draw_bar_chart("Ứng dụng em dùng hôm nay", apps, "phút", GREEN)
         self._draw_bar_chart("Trang web em truy cập nhiều nhất", domains, "lượt", AMBER)
         self._draw_bar_chart(
             "Thời gian dùng máy 7 ngày qua", days, "phút", GREEN, limit=7, empty="7 ngày qua chưa có dữ liệu."
         )
 
-        card = self._card("Bố mẹ đã đổi quy tắc gì?")
+    def _draw_rules(self, requests: list, audit: list):
+        card = self._card("Yêu cầu của em")
+        if not requests:
+            self._line(card, "Em chưa gửi yêu cầu nào.")
+        for result, reason in answers(requests)[:3]:
+            self._line(card, result, TEXT, bold=True)
+            if reason:
+                self._line(card, "   " + reason)
+
+        card = self._card("Quy tắc của em thay đổi thế nào?")
         if not audit:
             self._line(card, "Chưa có thay đổi nào.")
-        for entry in audit[:8]:
+        for entry in audit[:5]:
             title, lines = describe(entry)
             self._line(card, title, TEXT, bold=True)
             for line in lines:

@@ -172,8 +172,23 @@ def test_child_sees_rule_changes_without_ip(lab):
     from audit_text import describe
     title, lines = describe(audit[0])
     assert "me đổi quy tắc" in title
-    assert "Số phút cuối tuần: 120 → 200" in lines
-    assert "Số giờ được phép mỗi tuần: 168 → 84" in lines
+    assert lines == ["Cuối tuần em được dùng máy 3 giờ 20 phút (trước đây 2 giờ).",
+                     "Khung giờ được dùng máy: 84 giờ mỗi tuần (trước đây 168 giờ).",
+                     "Lý do từ me: Cuối tuần chơi nhiều hơn một chút"]
+
+
+def test_reason_says_who_really_wrote_it(lab):
+    from audit_text import answers, reason_line
+    default = lab.agent.cache.get("policy")["policy"]
+    assert reason_line(default["set_by"], default["reason"]).startswith("Lý do từ ứng dụng: ")
+    assert reason_line("parent", "Mai có bài kiểm tra") == "Lý do từ phụ huynh: Mai có bài kiểm tra"
+    lab.desktop(request="more_time", request_id=uuid.uuid4().hex)
+    lab.agent.heartbeat()
+    request = lab.report()["requests"][0]
+    lab.post(f"/parent/requests/{request['id']}/respond", {"approved": False, "response": ""})
+    lab.agent.heartbeat()
+    result = answers(lab.desktop()["report"]["weekly"]["requests"])
+    assert result == [("Em xin thêm 15 phút: ✗ Phụ huynh chưa đồng ý", "")]
 
 
 def test_tray_reply_stays_small_after_many_rule_changes(lab):
