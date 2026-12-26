@@ -46,9 +46,12 @@ class Cache:
                 except (TypeError,ValueError):
                     self.db.execute("DELETE FROM queue WHERE id=?",(key,))
 
-    def batch(self):
+    def batch(self, kind=None):
+        """Tối đa 100 mục cũ nhất; có ``kind`` thì chỉ lấy loại đó (sự kiện không che mất yêu cầu)."""
         with self.lock:
-            rows = self.db.execute("SELECT id,kind,payload FROM queue ORDER BY rowid LIMIT 100").fetchall()
+            rows = self.db.execute(
+                "SELECT id,kind,payload FROM queue WHERE ? IS NULL OR kind=? ORDER BY rowid LIMIT 100", (kind, kind)
+            ).fetchall()
             return [(key, kind, json.loads(payload)) for key, kind, payload in rows]
 
     def ack(self, key):

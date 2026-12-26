@@ -3,15 +3,15 @@ name,label
 # Bật/tắt cùng cờ block_doh. Phụ huynh mở được bằng allowed_apps.
 # Dịch vụ nền (vd warp-svc.exe) chạy quyền hệ thống: bộ kiểm soát chỉ đóng được khi
 # chính nó chạy quyền LocalSystem trong Windows Service (TV1).
-cloudflare warp.exe,Ứng dụng VPN Cloudflare WARP
+cloudflare warp.exe,VPN Cloudflare WARP
 warp-svc.exe,Dịch vụ nền của Cloudflare WARP
 warp-cli.exe,Công cụ dòng lệnh Cloudflare WARP
-protonvpn.exe,Ứng dụng ProtonVPN
-nordvpn.exe,Ứng dụng NordVPN
-surfshark.exe,Ứng dụng Surfshark VPN
-windscribe.exe,Ứng dụng Windscribe VPN
-tunnelbear.exe,Ứng dụng TunnelBear VPN
-psiphon3.exe,Ứng dụng vượt rào Psiphon
+protonvpn.exe,ProtonVPN
+nordvpn.exe,NordVPN
+surfshark.exe,Surfshark VPN
+windscribe.exe,Windscribe VPN
+tunnelbear.exe,TunnelBear VPN
+psiphon3.exe,Psiphon (công cụ vượt rào)
 tor.exe,Trình vượt rào Tor
 openvpn.exe,Phần mềm VPN OpenVPN
 openvpn-gui.exe,Phần mềm VPN OpenVPN

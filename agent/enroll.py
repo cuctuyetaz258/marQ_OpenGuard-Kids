@@ -17,7 +17,8 @@ def main():
     parser.add_argument("server")
     parser.add_argument("--lab-username", help="Explicit Windows test-account name, e.g. COMPUTER\\Child")
     parser.add_argument("--enable-filters",action="store_true")
-    parser.add_argument("--dns-port",type=int,default=5353)
+    parser.add_argument("--dns-port",type=int,default=15353,
+                        help="UDP 5353 is taken by Windows mDNS (WinError 10013); use 53 only on a lab VM")
     parser.add_argument("--enable-app-enforcement",action="store_true")
     args=parser.parse_args()
     if args.enable_app_enforcement and (not args.lab_username or not args.enable_filters):

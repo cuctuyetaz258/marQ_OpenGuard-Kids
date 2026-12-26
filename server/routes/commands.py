@@ -74,7 +74,12 @@ def build_router(db, parent, owned, device_for, bearer, agent, audit, fail, comm
                     with db.transaction() as conn:
                         agent(conn, access)
                         run(conn, "UPDATE commands SET ack=1 WHERE id=? AND device_id=?", (cmd["id"], d["id"]))
-                await asyncio.sleep(0.5)
+                # Vừa chờ nhịp sau, vừa nghe kênh: agent ngắt thì receive báo ngay và vòng lặp dừng.
+                # (Chỉ sleep thì kết nối đã đóng vẫn hỏi CSDL tới khi token hết hạn.)
+                try:
+                    await asyncio.wait_for(ws.receive_json(), 0.5)
+                except asyncio.TimeoutError:
+                    pass
         except (WebSocketDisconnect, asyncio.TimeoutError, ValueError, HTTPException):
             try:
                 await ws.close(code=1008)

@@ -13,25 +13,25 @@ python -m unittest discover -s tests/integration -p test_agent_tls.py -v
 
 ## Ghép thiết bị trong phòng lab
 
-Cần Python x64 từ 3.11 có Tk, pywin32, một tài khoản Windows standard cho trẻ, và server thực hiện giao thức bên dưới. Đặt mã dịch vụ và Python ở vị trí chỉ administrator được ghi, ví dụ dưới Program Files. Đường dẫn mạng và chứng chỉ dưới đây là ví dụ. Dùng chứng chỉ máy chủ ở dạng PEM, một chứng chỉ trong file, đúng tên máy chủ.
+Cần Python x64 từ 3.11 có Tk, các gói trong `agent/requirements.txt` (pywin32, pystray, pillow...), một tài khoản Windows standard cho trẻ, và server thực hiện giao thức bên dưới. Đặt mã dịch vụ và Python ở vị trí chỉ administrator được ghi, ví dụ dưới Program Files. Đường dẫn mạng và chứng chỉ dưới đây là ví dụ. Dùng chứng chỉ máy chủ ở dạng PEM, một chứng chỉ trong file, đúng tên máy chủ.
 
 Trong PowerShell quản trị, ở bản đầu tiên trên máy sạch, sửa tên tài khoản và đường dẫn PEM cho đúng máy thử:
 
 ```powershell
 $childAccount = "$env:COMPUTERNAME\Child"
 $agentData = Join-Path $env:ProgramData OpenGuardKids
-New-Item -Type Directory -Path $agentData -ErrorAction Stop
+New-Item -Type Directory -Force -Path $agentData | Out-Null   # có thể đã có sẵn từ script DNS của TV2
 icacls $agentData /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "${childAccount}:(OI)(CI)RX"
 if ($LASTEXITCODE) { throw 'ACL failed' }
-$agentPrivate = New-Item -Type Directory -Path (Join-Path $agentData private)
+$agentPrivate = New-Item -Type Directory -Force -Path (Join-Path $agentData private)
 icacls $agentPrivate.FullName /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
 if ($LASTEXITCODE) { throw 'Private ACL failed' }
-Copy-Item .\server.pem $agentPrivate.FullName
-python agent/enroll.py https://ogk.lab
+Copy-Item .\.lab-tls\server.pem $agentPrivate.FullName   # tệp do server.lab_tls tạo
+python agent/enroll.py https://localhost:8443   # đổi thành địa chỉ server của nhóm
 python agent/service.py install
 ```
 
-Đăng nhập phiên của trẻ và chạy `python agent/tray.py`. Từ cửa sổ quản trị chạy `python agent/service.py start`. Tray tiếp tục kết nối trong khi chờ dịch vụ. Khi đóng cửa sổ bằng nút X, biểu tượng còn ở khay. Nhấp biểu tượng để mở lại. Windows tự xử lý màn hình khóa và việc đăng nhập lại. Lệnh unlock gỡ yêu cầu khóa của phụ huynh. Hạn mức và lịch vẫn áp dụng. Để gỡ dịch vụ, dùng `python agent/service.py stop` rồi `python agent/service.py remove`.
+Đăng nhập phiên của trẻ và chạy `python agent/tray.py`. Từ cửa sổ quản trị chạy `python agent/service.py start`. Tray tiếp tục kết nối trong khi chờ dịch vụ. Khi đóng cửa sổ bằng nút X, biểu tượng còn ở khay. Nhấp biểu tượng để mở lại. Nếu không hiện được biểu tượng, tray tự thoát và service tự dừng. Cổng DNS mặc định là 15353, vì UDP 5353 bị mDNS của Windows giữ (WinError 10013). Windows tự xử lý màn hình khóa và việc đăng nhập lại. Lệnh unlock gỡ yêu cầu khóa của phụ huynh. Hạn mức và lịch vẫn áp dụng. Để gỡ dịch vụ, dùng `python agent/service.py stop` rồi `python agent/service.py remove`.
 
 ## Giao thức đề xuất để tích hợp với TV3
 
@@ -62,7 +62,7 @@ Các phép đo trên máy trẻ, tích hợp TV2/TV3 và video cần bản tri�
 
 ## TV1 + TV2 integration
 
-See root README and docs/PROTOCOL.md for implemented contract. Enrollment accepts --enable-filters --dns-port 5353 and --lab-username COMPUTER\Child. Use --enable-app-enforcement only on an isolated consenting test account. New enrollment stores identity in device.dpapi protected by machine DPAPI and private ACL.
+See root README and docs/PROTOCOL.md for implemented contract. Enrollment accepts --enable-filters --dns-port 15353 and --lab-username COMPUTER\Child. Use --enable-app-enforcement only on an isolated consenting test account. New enrollment stores identity in device.dpapi protected by machine DPAPI and private ACL.
 
 ### Optional visible-tray start on logon (VM only)
 

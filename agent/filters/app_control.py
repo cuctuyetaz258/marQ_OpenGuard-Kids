@@ -257,12 +257,16 @@ class AppController:
                 if signer is not None and signer.valid:
                     m = self.matcher.match(info.get("name") or "", exe, digest, orig,
                                            signer, self._product(exe))
-            if m:
+            if m and self.dry_run:
+                # Không đóng gì cả nên không được báo "đã đóng" cho trẻ hay ghi sự kiện blocked_app
+                blocked.append(m)
+                print(f"[app_control] (chạy thử, không đóng) {info.get('name')} "
+                      f"(PID {info['pid']}), cách khớp: {m.how}", flush=True)
+            elif m:
                 if self._terminate(proc):
                     self._report(m)
                     blocked.append(m)
-                    print(f"[app_control] {'(chạy thử, không đóng) ' if self.dry_run else 'đã đóng '}"
-                          f"{info.get('name')} (PID {info['pid']}), cách khớp: {m.how}", flush=True)
+                    print(f"[app_control] đã đóng {info.get('name')} (PID {info['pid']}), cách khớp: {m.how}", flush=True)
                 else:
                     self.failed.append(m)
                     print(f"[app_control] KHÔNG đóng được {info.get('name')} (PID {info['pid']}): "

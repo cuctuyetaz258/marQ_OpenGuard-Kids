@@ -26,6 +26,7 @@ $env:OGK_SERVER_HOST = "localhost"
 .\.venv\Scripts\python.exe -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls/server.pem --ssl-keyfile .lab-tls/server.key
 ```
 
+- `server.seed` và server dùng chung CSDL ở `OGK_DB_PATH` (hoặc `OGK_DB`). Mở PowerShell mới thì đặt lại cả ba biến trước khi chạy server.
 - Lưu khóa `OGK_MASTER_KEY` riêng an toàn; phải dùng đúng khóa khi mở lại cùng CSDL. Không đưa khóa, file DB hoặc TLS private key lên Git.
 - Mở [https://localhost:8443](https://localhost:8443) và xác minh chứng chỉ lab được tạo hiện tại. Chứng chỉ tự ký chỉ dành cho localhost thử nghiệm; không dùng cho production.
 - Đăng nhập bằng tài khoản vừa tạo. Thêm trẻ (biệt danh giả), nhấn **Ghép thiết bị**.
@@ -39,7 +40,7 @@ Nhập mã ghép từ dashboard. Các lệnh: `status`, `domain example.org`, `m
 
 ## Triển khai Agent Windows thực
 
-Xem [agent/README.md](agent/README.md) để tạo thư mục ACL, ghép thiết bị, cài service và mở tray. Chỉ tiến hành trên VM/PC lab có tài khoản standard riêng. Enroll hỗ trợ `--enable-filters --dns-port 5353 --lab-username COMPUTER\Child`; thêm `--enable-app-enforcement` mới đóng ứng dụng thuộc tài khoản lab. DNS port 53 và script đổi DNS/firewall chỉ chạy riêng trên VM theo [hướng dẫn TV2](docs/HUONG_DAN_CAI_BO_LOC.md), không chạy tự động. Khi dừng, thực hiện khôi phục DNS theo hướng dẫn TV2.
+Xem [agent/README.md](agent/README.md) để tạo thư mục ACL, ghép thiết bị, cài service và mở tray. Chỉ tiến hành trên VM/PC lab có tài khoản standard riêng. Enroll hỗ trợ `--enable-filters --dns-port 15353 --lab-username COMPUTER\Child`; thêm `--enable-app-enforcement` mới đóng ứng dụng thuộc tài khoản lab. DNS port 53 và script đổi DNS/firewall chỉ chạy riêng trên VM theo [hướng dẫn TV2](docs/HUONG_DAN_CAI_BO_LOC.md), không chạy tự động. Khi dừng, thực hiện khôi phục DNS theo hướng dẫn TV2.
 
 ## Kiểm thử
 

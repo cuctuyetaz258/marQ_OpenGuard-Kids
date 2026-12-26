@@ -1,4 +1,8 @@
-"""OpenGuard Kids - Windows Tray UI thân thiện cho trẻ (NT1, NT5, NT6) + IPC Client."""
+"""OpenGuard Kids - giao diện cho trẻ (NT1, NT5, NT6): biểu tượng khay, cửa sổ "Góc của em", IPC.
+
+Biểu tượng khay hệ thống là bắt buộc: nếu không hiện được, chương trình thoát mà không kết nối
+service, và service tự dừng (đề bài F5: "Nếu không thể hiển thị biểu tượng, agent phải tự dừng").
+"""
 from __future__ import annotations
 
 import ctypes
@@ -20,6 +24,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from agent.audit_text import describe
 from agent.emergency import EMERGENCY_NUMBERS_INFO
 
 BG = "#f2f6f4"
@@ -33,6 +38,8 @@ MUTED = "#61716d"
 
 PROGRAM_DATA = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "OpenGuardKids"
 IPC_ADDRESS = ("127.0.0.1", 49723)
+MAX_REPLY = 1 << 20
+POPUP_REPEAT_SECONDS = 30  # cùng một thông báo không bật lại dồn dập
 
 
 def _get_idle_seconds() -> float:
@@ -105,6 +112,12 @@ class IPCBridge:
         self.latest_status: dict = {}
         self.connected = False
         self.lock = threading.Lock()
+        # Service chỉ gửi mỗi thông báo MỘT lần, còn giao diện vẽ lại chậm hơn nhịp IPC.
+        # Phải giữ lại ở đây cho tới khi giao diện lấy, nếu không sẽ mất thông báo.
+        self._notices: list[tuple[str, str]] = []
+        self._warnings: list[int] = []
+        self._last_reason = ""
+        self._lock_applied = False  # đã khóa máy, cần báo lại để service ghi sự kiện "locked"
         self.stop_event = threading.Event()
         self._thread = threading.Thread(target=self._loop, daemon=True)
 
@@ -115,14 +128,26 @@ class IPCBridge:
         self.stop_event.set()
 
     def enqueue_request(self, req_type: str) -> str:
-        """Đưa yêu cầu ('extra_time' hoặc 'wrong_block') vào hàng đợi gửi service."""
+        """Đưa yêu cầu ('more_time' hoặc 'wrong_block') vào hàng đợi gửi service."""
         req_id = str(uuid.uuid4())
         self.pending_requests.put({"request": req_type, "request_id": req_id})
         return req_id
 
+    def _receive(self, reply: dict) -> None:
+        reason = reply.get("reason") or ""
+        with self.lock:
+            self.latest_status = reply
+            if reason and reason != self._last_reason:
+                self._notices.append((reason, reply.get("author") or "hệ thống"))
+            self._last_reason = reason
+            self._warnings.extend(reply.get("warnings") or [])
+
     def get_child_view(self) -> dict:
+        """Dữ liệu cho giao diện. Thông báo và cảnh báo chỉ được trả ra một lần."""
         with self.lock:
             status = dict(self.latest_status)
+            notices, self._notices = self._notices, []
+            warnings, self._warnings = self._warnings, []
         report = status.get("report") or {}
         if not isinstance(report, dict):
             report = {}
@@ -131,9 +156,8 @@ class IPCBridge:
         view["connected_service"] = self.connected
         view["remaining"] = status.get("remaining")
         view["grace"] = status.get("grace", 0)
-        view["block_reason"] = status.get("reason", "")
-        view["block_author"] = status.get("author", "")
-        view["warnings"] = status.get("warnings", [])
+        view["notices"] = notices
+        view["warnings"] = warnings
         return view
 
     def _read_authkey(self) -> bytes:
@@ -141,14 +165,15 @@ class IPCBridge:
 
     def _loop(self) -> None:
         while not self.stop_event.is_set():
+            req = None
             try:
                 authkey = self._read_authkey()
                 packet = {
                     "idle": _get_idle_seconds(),
                     "locked": _is_workstation_locked(),
                     "app": _get_foreground_app_basename(),
+                    "lock_applied": self._lock_applied,
                 }
-                req = None
                 try:
                     req = self.pending_requests.get_nowait()
                     packet.update(req)
@@ -157,20 +182,77 @@ class IPCBridge:
 
                 with Client(self.address, authkey=authkey) as conn:
                     conn.send_bytes(json.dumps(packet).encode("utf-8"))
-                    reply = json.loads(conn.recv_bytes(65536).decode("utf-8"))
+                    reply = json.loads(conn.recv_bytes(MAX_REPLY).decode("utf-8"))
 
                 if isinstance(reply, dict):
-                    with self.lock:
-                        self.latest_status = reply
+                    self._receive(reply)
                     self.connected = True
-                    if reply.get("lock"):
-                        _lock_workstation()
+                    self._lock_applied = bool(reply.get("lock")) and _lock_workstation()
             except Exception:
                 self.connected = False
                 # Nếu gửi request thất bại, đưa lại vào hàng đợi để không mất yêu cầu
                 if req is not None:
                     self.pending_requests.put(req)
             self.stop_event.wait(1.5)
+
+
+class TrayIcon:
+    """Biểu tượng ở khay hệ thống Windows. Lệnh trong menu được đưa qua ``actions`` cho luồng Tk."""
+
+    def __init__(self, actions: queue.Queue):
+        self.actions = actions
+        self.icon = None
+
+    @staticmethod
+    def _image():
+        from PIL import Image, ImageDraw
+
+        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rounded_rectangle((2, 2, 61, 61), radius=14, fill=GREEN)
+        draw.line((17, 33, 28, 45, 48, 20), fill="white", width=8, joint="curve")
+        return img
+
+    def start(self, timeout: float = 10) -> bool:
+        """Hiện biểu tượng. Trả về False nếu không hiện được trong ``timeout`` giây."""
+        try:
+            import pystray
+
+            def item(text, action, default=False):
+                return pystray.MenuItem(text, lambda: self.actions.put(action), default=default)
+
+            self.icon = pystray.Icon(
+                "OpenGuardKids",
+                self._image(),
+                "OpenGuard Kids đang chạy",
+                pystray.Menu(
+                    item("Mở Góc của em", "open", default=True),
+                    item("Ứng dụng này ghi nhận gì về em?", "privacy"),
+                    item("Trợ giúp khẩn cấp 111", "emergency"),
+                ),
+            )
+            ready = threading.Event()
+
+            def setup(icon):
+                icon.visible = True
+                ready.set()
+                try:
+                    icon.notify("OpenGuard Kids đang hỗ trợ em trên máy này.", "OpenGuard Kids đã khởi động")
+                except Exception:
+                    pass  # máy tắt thông báo: biểu tượng vẫn hiện, cửa sổ giới thiệu vẫn mở
+
+            self.icon.run_detached(setup)
+            return ready.wait(timeout)
+        except Exception as exc:
+            print(f"[tray] Không hiện được biểu tượng khay: {exc!r}", file=sys.stderr)
+            return False
+
+    def stop(self) -> None:
+        if self.icon is not None:
+            try:
+                self.icon.stop()
+            except Exception:
+                pass
 
 
 class ChildTrayUI:
@@ -181,30 +263,38 @@ class ChildTrayUI:
         on_report_wrong_block: Callable[[str], None] | None = None,
         show_privacy_on_start: bool = True,
         auto_refresh_ms: int = 3000,
+        actions: queue.Queue | None = None,
     ):
         self.get_child_view = get_child_view
         self.on_request_more_time = on_request_more_time
         self.on_report_wrong_block = on_report_wrong_block
         self.auto_refresh_ms = auto_refresh_ms
-        self._last_block_shown = ""
-        self._last_warning_shown = set()
+        self.actions = actions if actions is not None else queue.Queue()
+        self._popup_times: dict[str, float] = {}
+        self._drawn = None  # dữ liệu đã vẽ, để chỉ vẽ lại khi có thay đổi
 
         self.root = tk.Tk()
         self.root.title("OpenGuard Kids · Góc của em")
-        self.root.geometry("540x640")
         self.root.configure(bg=BG)
 
         self._build_header()
-        self.body = tk.Frame(self.root, bg=BG)
-        self.body.pack(fill="both", expand=True, padx=16, pady=8)
-        self._build_footer()
+        self._build_footer()  # ghim ở đáy trước, để hàng nút luôn thấy được
+        self._build_body()
+        self.root.update_idletasks()
+        # Màn hình 1080p phóng 150% chỉ còn cao 720: chừa chỗ cho thanh tiêu đề và taskbar
+        width = max(540, self.footer.winfo_reqwidth())
+        height = min(640, self.root.winfo_screenheight() - 130)
+        self.root.geometry(f"{width}x{height}")
+        self.root.minsize(width, 320)
 
         self.refresh()
+        self.root.after(200, self._poll_actions)
         if show_privacy_on_start:
             self.root.after(200, self.show_privacy_dialog)
         if self.auto_refresh_ms > 0:
             self.root.after(self.auto_refresh_ms, self._tick_refresh)
 
+    # ------------------------------------------------------------ khung cửa sổ
     def _build_header(self):
         bar = tk.Frame(self.root, bg=GREEN, height=58)
         bar.pack(fill="x")
@@ -220,71 +310,110 @@ class ChildTrayUI:
 
     def _build_footer(self):
         footer = tk.Frame(self.root, bg=BG, pady=10, padx=16)
-        footer.pack(fill="x")
+        footer.pack(side="bottom", fill="x")
+        self.footer = footer
 
-        tk.Button(
-            footer,
-            text="Xin thêm 15 phút",
-            bg=GREEN,
-            fg="white",
-            relief="flat",
-            padx=10,
-            pady=6,
-            command=self._ask_more_time,
-        ).pack(side="left", padx=(0, 6))
+        def add(text, command, side, gap, **style):
+            tk.Button(footer, text=text, padx=10, pady=6, command=command, **style).pack(side=side, padx=gap)
 
-        tk.Button(
-            footer,
-            text="Báo chặn nhầm",
-            bg=GREEN_LIGHT,
-            fg=GREEN,
-            relief="flat",
-            padx=10,
-            pady=6,
-            command=self._report_wrong,
-        ).pack(side="left", padx=(0, 6))
+        add("Xin thêm 15 phút", self._ask_more_time, "left", (0, 6), bg=GREEN, fg="white", relief="flat")
+        add("Báo chặn nhầm", self._report_wrong, "left", (0, 6), bg=GREEN_LIGHT, fg=GREEN, relief="flat")
+        add("Ứng dụng ghi nhận gì?", self.show_privacy_dialog, "right", 0, bg=CARD, fg=TEXT, relief="solid", bd=1)
+        add("Khẩn cấp 111", self.show_emergency_dialog, "right", (0, 6), bg="#fff0ed", fg=RED, relief="flat")
 
-        tk.Button(
-            footer,
-            text="Ứng dụng ghi nhận gì?",
-            bg=CARD,
-            fg=TEXT,
-            relief="solid",
-            bd=1,
-            padx=10,
-            pady=6,
-            command=self.show_privacy_dialog,
-        ).pack(side="right")
+    def _build_body(self):
+        summary = tk.Frame(self.root, bg=GREEN_LIGHT, padx=14, pady=10)
+        summary.pack(fill="x", padx=16, pady=(12, 4))
+        self.time_text, self.summary_text, self.reason_text = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        for var, color, font in (
+            (self.time_text, GREEN, ("Segoe UI", 11, "bold")),
+            (self.summary_text, GREEN, ("Segoe UI", 10)),
+            (self.reason_text, TEXT, ("Segoe UI", 9)),
+        ):
+            tk.Label(
+                summary, textvariable=var, bg=GREEN_LIGHT, fg=color, font=font, anchor="w", wraplength=470, justify="left"
+            ).pack(fill="x", pady=1)
 
-        tk.Button(
-            footer,
-            text="Khẩn cấp 111",
-            bg="#fff0ed",
-            fg=RED,
-            relief="flat",
-            padx=10,
-            pady=6,
-            command=self.show_emergency_dialog,
-        ).pack(side="right", padx=(0, 6))
+        area = tk.Frame(self.root, bg=BG)
+        area.pack(fill="both", expand=True, padx=(16, 0), pady=4)
+        canvas = tk.Canvas(area, bg=BG, highlightthickness=0)
+        bar = tk.Scrollbar(area, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        self.body = tk.Frame(canvas, bg=BG)
+        inner = canvas.create_window(0, 0, window=self.body, anchor="nw")
+        self.body.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(inner, width=e.width - 12))
+
+        def wheel(event):
+            if canvas.yview() != (0.0, 1.0):
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+        self.root.bind("<MouseWheel>", wheel)
+        self.canvas = canvas
+
+    # ------------------------------------------------------------ ẩn/hiện và menu khay
+    def hide_to_tray_on_close(self):
+        """Nút X chỉ ẩn cửa sổ; biểu tượng khay vẫn hiện và service vẫn chạy."""
+        self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)
+
+    def show_window(self):
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
+
+    def _poll_actions(self):
+        handlers = {
+            "open": self.show_window,
+            "privacy": self.show_privacy_dialog,
+            "emergency": self.show_emergency_dialog,
+        }
+        try:
+            while True:
+                handlers[self.actions.get_nowait()]()
+        except queue.Empty:
+            pass
+        self.root.after(200, self._poll_actions)
+
+    # ------------------------------------------------------------ hộp thoại
+    def _popup(self, title: str, message: str, color: str = GREEN):
+        """Thông báo KHÔNG chặn: thời gian còn lại và cảnh báo vẫn cập nhật khi nó đang mở."""
+        others = sum(w.winfo_class() == "Toplevel" for w in self.root.winfo_children())
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.configure(bg=CARD, padx=20, pady=16)
+        win.attributes("-topmost", True)
+        win.resizable(False, False)
+        tk.Label(win, text=title, bg=CARD, fg=color, font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
+        tk.Label(
+            win, text=message, bg=CARD, fg=TEXT, font=("Segoe UI", 10), wraplength=380, justify="left", anchor="w"
+        ).pack(fill="x", pady=(8, 14))
+        tk.Button(win, text="Em đã hiểu", bg=GREEN, fg="white", relief="flat", padx=16, pady=5, command=win.destroy).pack(
+            anchor="e"
+        )
+        win.update_idletasks()
+        x = (win.winfo_screenwidth() - win.winfo_reqwidth()) // 2
+        y = 40 + (others % 3) * 210  # xếp dưới nhau để không che thông báo trước
+        win.geometry(f"+{x}+{y}")
+        return win
 
     def _ask_more_time(self):
         if self.on_request_more_time:
             self.on_request_more_time("Em xin thêm 15 phút để học bài")
-            messagebox.showinfo("Đã gửi yêu cầu", "Yêu cầu xin thêm giờ đã được gửi tới bố mẹ.")
+            self._popup("Đã ghi nhận yêu cầu", "Yêu cầu xin thêm giờ sẽ được gửi tới bố mẹ ngay khi máy có kết nối.")
 
     def _report_wrong(self):
         if self.on_report_wrong_block:
             self.on_report_wrong_block("Trang học tập bị chặn nhầm")
-            messagebox.showinfo("Đã gửi báo cáo", "Bố mẹ sẽ kiểm tra giúp em nhé!")
+            self._popup("Đã ghi nhận báo cáo", "Bố mẹ sẽ kiểm tra giúp em nhé!")
 
     def show_privacy_dialog(self):
         """NT1: Hộp thoại minh bạch tách riêng."""
         win = tk.Toplevel(self.root)
         win.title("Ứng dụng này ghi nhận gì về em?")
-        win.geometry("460x300")
         win.configure(bg=CARD)
-        win.transient(self.root)
-        win.grab_set()
+        win.attributes("-topmost", True)
 
         tk.Label(
             win,
@@ -306,46 +435,44 @@ class ChildTrayUI:
         for line in items:
             color = GREEN if line.startswith("✓") else RED
             tk.Label(
-                win,
-                text=line,
-                bg=CARD,
-                fg=color,
-                anchor="w",
-                justify="left",
-                font=("Segoe UI", 10),
-                padx=24,
-                pady=4,
+                win, text=line, bg=CARD, fg=color, anchor="w", justify="left", font=("Segoe UI", 10), padx=24, pady=4
             ).pack(fill="x")
 
         tk.Button(
-            win,
-            text="Em đã hiểu",
-            bg=GREEN,
-            fg="white",
-            relief="flat",
-            padx=20,
-            pady=6,
-            command=win.destroy,
+            win, text="Em đã hiểu", bg=GREEN, fg="white", relief="flat", padx=20, pady=6, command=win.destroy
         ).pack(pady=16)
+        return win
 
     def show_emergency_dialog(self):
         """NT6: Thông tin trợ giúp khẩn cấp luôn truy cập được."""
-        messagebox.showinfo("Trợ giúp khẩn cấp (Luôn mở)", EMERGENCY_NUMBERS_INFO)
+        self._popup("Trợ giúp khẩn cấp", EMERGENCY_NUMBERS_INFO, RED)
 
-    def _draw_bar_chart(self, parent, title: str, data: list[tuple[str, float]], unit: str, color: str):
-        card = tk.Frame(parent, bg=CARD, bd=1, relief="solid", padx=12, pady=10)
+    # ------------------------------------------------------------ nội dung
+    def _card(self, title: str):
+        card = tk.Frame(self.body, bg=CARD, bd=1, relief="solid", padx=12, pady=10)
         card.pack(fill="x", pady=6)
+        tk.Label(card, text=title, bg=CARD, fg=TEXT, font=("Segoe UI", 11, "bold"), anchor="w").pack(
+            fill="x", pady=(0, 6)
+        )
+        return card
 
-        tk.Label(
-            card, text=title, bg=CARD, fg=TEXT, font=("Segoe UI", 11, "bold"), anchor="w"
-        ).pack(fill="x", pady=(0, 6))
+    def _line(self, card, text: str, color: str = MUTED, bold: bool = False):
+        font = ("Segoe UI", 9, "bold") if bold else ("Segoe UI", 9)
+        tk.Label(card, text=text, bg=CARD, fg=color, font=font, anchor="w", justify="left", wraplength=440).pack(
+            fill="x"
+        )
 
-        if not data:
-            tk.Label(card, text="Hôm nay chưa có dữ liệu.", bg=CARD, fg=MUTED, anchor="w").pack(fill="x")
+    def _draw_bar_chart(
+        self, title: str, data: list[tuple[str, float]], unit: str, color: str,
+        limit: int = 5, empty: str = "Hôm nay chưa có dữ liệu.",
+    ):
+        card = self._card(title)
+        if not any(v for _, v in data):
+            self._line(card, empty)
             return
 
-        top = data[:5]
-        max_val = max(1.0, *(v for _, v in top))
+        top = data[:limit]
+        max_val = max(v for _, v in top) or 1.0
         canvas = tk.Canvas(card, bg=CARD, height=max(36, len(top) * 30), highlightthickness=0)
         canvas.pack(fill="x")
 
@@ -354,129 +481,127 @@ class ChildTrayUI:
             short = label if len(label) <= 22 else label[:20] + "…"
             canvas.create_text(4, y + 9, text=short, anchor="w", fill=TEXT, font=("Segoe UI", 9))
             bar_x = 165
-            bar_w = int((val / max_val) * 230)
-            canvas.create_rectangle(bar_x, y + 2, bar_x + 230, y + 18, fill="#ebf2ee", outline="")
-            canvas.create_rectangle(bar_x, y + 2, bar_x + max(6, bar_w), y + 18, fill=color, outline="")
+            bar_w = int((val / max_val) * 200)
+            canvas.create_rectangle(bar_x, y + 2, bar_x + 200, y + 18, fill="#ebf2ee", outline="")
+            if val:
+                canvas.create_rectangle(bar_x, y + 2, bar_x + max(6, bar_w), y + 18, fill=color, outline="")
             canvas.create_text(
-                bar_x + 238,
-                y + 9,
-                text=f"{round(val)} {unit}",
-                anchor="w",
-                fill=TEXT,
-                font=("Segoe UI", 9, "bold"),
+                bar_x + 208, y + 9, text=f"{val:g} {unit}", anchor="w", fill=TEXT, font=("Segoe UI", 9, "bold")
             )
 
     def _handle_notifications(self, view: dict):
+        now = time.monotonic()
+
+        def show(title, message, color):
+            if now - self._popup_times.get(message, float("-inf")) >= POPUP_REPEAT_SECONDS:
+                self._popup_times[message] = now
+                self._popup(title, message, color)
+
         # NT4: Thông báo lý do và tác giả khi có chặn mới
-        block_reason = view.get("block_reason") or ""
-        block_author = view.get("block_author") or "hệ thống"
-        if block_reason and block_reason != self._last_block_shown:
-            self._last_block_shown = block_reason
-            messagebox.showwarning(
-                "Đã chặn theo quy tắc",
-                f"{block_reason}\n\nNgười đặt luật: {block_author}",
-            )
+        for reason, author in view.get("notices") or []:
+            show("Đã chặn theo quy tắc", f"{reason}\n\nNgười đặt luật: {author}", RED)
 
         # F1: Cảnh báo mốc thời gian 10/5/1/0 phút
         for w in view.get("warnings") or []:
-            if w not in self._last_warning_shown:
-                self._last_warning_shown.add(w)
-                if w == 0:
-                    msg = "Hết giờ sử dụng! Em có 60 giây để lưu bài trước khi khóa máy."
-                else:
-                    msg = f"Em còn {max(1, int(w // 60))} phút sử dụng máy hôm nay."
-                messagebox.showinfo("Nhắc nhở thời gian", msg)
+            if w == 0:
+                msg = "Hết giờ sử dụng! Em có 60 giây để lưu bài trước khi khóa máy."
+            else:
+                msg = f"Em còn {max(1, int(w // 60))} phút sử dụng máy hôm nay."
+            show("Nhắc nhở thời gian", msg, AMBER)
 
     def _tick_refresh(self):
-        self.refresh()
-        self.root.after(self.auto_refresh_ms, self._tick_refresh)
+        try:
+            self.refresh()
+        finally:
+            self.root.after(self.auto_refresh_ms, self._tick_refresh)
 
     def refresh(self):
-        for w in self.body.winfo_children():
-            w.destroy()
-
         view = self.get_child_view() or {}
-        daily = view.get("daily", {})
-        policy = view.get("policy", {})
-
-        # Thẻ tóm tắt + trạng thái kết nối + thời gian còn lại
-        summary_card = tk.Frame(self.body, bg=GREEN_LIGHT, padx=14, pady=10)
-        summary_card.pack(fill="x", pady=(4, 8))
+        daily = view.get("daily") or {}
+        policy = view.get("policy") or {}
 
         remaining = view.get("remaining")
-        if remaining is not None:
+        if view.get("connected_service") is False:
+            self.time_text.set("Đang chờ kết nối dịch vụ OpenGuard Kids...")
+        elif remaining is not None:
             mins, secs = divmod(int(remaining), 60)
-            time_text = f"Thời gian còn lại: {mins} phút {secs:02d} giây"
+            self.time_text.set(f"Thời gian còn lại: {mins} phút {secs:02d} giây")
         else:
-            time_text = "Đang chờ kết nối dịch vụ OpenGuard Kids..."
-
-        tk.Label(
-            summary_card,
-            text=time_text,
-            bg=GREEN_LIGHT,
-            fg=GREEN,
-            font=("Segoe UI", 11, "bold"),
-            anchor="w",
-        ).pack(fill="x")
-
-        tk.Label(
-            summary_card,
-            text=view.get("summary", "Chúc em có một ngày học tập thật vui!"),
-            bg=GREEN_LIGHT,
-            fg=GREEN,
-            font=("Segoe UI", 10),
-            anchor="w",
-        ).pack(fill="x", pady=(2, 0))
-
-        reason = policy.get("reason", "Quy định mặc định")
+            self.time_text.set("Đang chờ kết nối dịch vụ OpenGuard Kids...")
+        self.summary_text.set(view.get("summary", "Chúc em có một ngày học tập thật vui!"))
         author = policy.get("set_by") or policy.get("author") or "bố mẹ"
-        tk.Label(
-            summary_card,
-            text=f"Lý do từ {author}: {reason}",
-            bg=GREEN_LIGHT,
-            fg=TEXT,
-            font=("Segoe UI", 9),
-            anchor="w",
-            wraplength=470,
-            justify="left",
-        ).pack(fill="x", pady=(4, 0))
+        self.reason_text.set(f"Lý do từ {author}: {policy.get('reason', 'Quy định mặc định')}")
 
-        # Biểu đồ ứng dụng & tên miền (NT5)
-        apps = [(a.get("subject") or "Không rõ", round(a.get("seconds", 0) / 60, 1)) for a in daily.get("apps", [])]
-        domains = [(d.get("subject") or "Không rõ", float(d.get("count", 0))) for d in daily.get("domains", [])]
-        self._draw_bar_chart(self.body, "Ứng dụng em dùng hôm nay", apps, "phút", GREEN)
-        self._draw_bar_chart(self.body, "Trang web em truy cập nhiều nhất", domains, "lượt", AMBER)
-
-        # Phản hồi gần nhất từ bố mẹ
-        responses = view.get("responses", [])
-        if responses:
-            resp_card = tk.Frame(self.body, bg=CARD, bd=1, relief="solid", padx=12, pady=8)
-            resp_card.pack(fill="x", pady=6)
-            tk.Label(
-                resp_card, text="Lời nhắn từ bố mẹ", bg=CARD, fg=TEXT, font=("Segoe UI", 10, "bold"), anchor="w"
-            ).pack(fill="x")
-            for msg in responses[:3]:
-                tk.Label(resp_card, text="• " + msg, bg=CARD, fg=MUTED, anchor="w").pack(fill="x")
+        content = [daily, view.get("responses"), view.get("audit")]
+        if content != self._drawn:
+            self._drawn = content
+            position = self.canvas.yview()[0]
+            for w in self.body.winfo_children():
+                w.destroy()
+            self._draw_content(daily, view.get("responses") or [], view.get("audit") or [])
+            self.root.update_idletasks()
+            self.canvas.yview_moveto(position)
 
         self._handle_notifications(view)
+
+    def _draw_content(self, daily: dict, responses: list, audit: list):
+        # Biểu đồ cùng nguồn dữ liệu với dashboard phụ huynh (NT5)
+        apps = [(a.get("subject") or "Không rõ", round(a.get("seconds", 0) / 60, 1)) for a in daily.get("apps", [])]
+        domains = [(d.get("subject") or "Không rõ", float(d.get("count", 0))) for d in daily.get("domains", [])]
+        days = [
+            ("/".join(str(int(x)) for x in reversed(d["date"].split("-")[1:])), round(d["seconds"] / 60, 1))
+            for d in daily.get("usage_by_day", [])
+        ]
+        if responses:
+            card = self._card("Lời nhắn từ bố mẹ")
+            for msg in responses[:3]:
+                self._line(card, "• " + msg)
+        self._draw_bar_chart("Ứng dụng em dùng hôm nay", apps, "phút", GREEN)
+        self._draw_bar_chart("Trang web em truy cập nhiều nhất", domains, "lượt", AMBER)
+        self._draw_bar_chart(
+            "Thời gian dùng máy 7 ngày qua", days, "phút", GREEN, limit=7, empty="7 ngày qua chưa có dữ liệu."
+        )
+
+        card = self._card("Bố mẹ đã đổi quy tắc gì?")
+        if not audit:
+            self._line(card, "Chưa có thay đổi nào.")
+        for entry in audit[:8]:
+            title, lines = describe(entry)
+            self._line(card, title, TEXT, bold=True)
+            for line in lines:
+                self._line(card, "   " + line)
 
     def run(self):
         self.root.mainloop()
 
 
 def main():
+    actions: queue.Queue[str] = queue.Queue()
     bridge = IPCBridge()
-    bridge.start()
     ui = ChildTrayUI(
         get_child_view=bridge.get_child_view,
-        on_request_more_time=lambda _msg: bridge.enqueue_request("extra_time"),
+        on_request_more_time=lambda _msg: bridge.enqueue_request("more_time"),
         on_report_wrong_block=lambda _msg: bridge.enqueue_request("wrong_block"),
         show_privacy_on_start=True,
+        actions=actions,
     )
+    icon = TrayIcon(actions)
+    if sys.platform == "win32":
+        if not icon.start():
+            icon.stop()
+            messagebox.showerror(
+                "OpenGuard Kids",
+                "Không hiện được biểu tượng ở khay hệ thống nên ứng dụng sẽ dừng.\n"
+                "Hãy cài đủ thư viện trong agent/requirements.txt rồi mở lại.",
+            )
+            sys.exit(1)
+        ui.hide_to_tray_on_close()
+    bridge.start()
     try:
         ui.run()
     finally:
         bridge.stop()
+        icon.stop()
 
 
 if __name__ == "__main__":

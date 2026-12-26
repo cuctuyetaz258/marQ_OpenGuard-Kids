@@ -1,6 +1,15 @@
 """Database schema version 1 (SQLite via SQLAlchemy).""" 
-from sqlalchemy import create_engine, event
+import os
 from contextlib import contextmanager
+from pathlib import Path
+
+from sqlalchemy import create_engine, event
+
+
+def default_db_path():
+    """Đường dẫn CSDL dùng CHUNG cho seed và server (OGK_DB_PATH, hoặc OGK_DB như README)."""
+    return Path(os.environ.get("OGK_DB_PATH") or os.environ.get("OGK_DB")
+                or Path(__file__).resolve().parent / "ogk.sqlite3")
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS parents(id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'parent')",
@@ -24,6 +33,7 @@ class Database:
         def setup(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA busy_timeout=5000")
+            conn.execute("PRAGMA journal_mode=WAL")
         with self.engine.begin() as conn:
             version=conn.exec_driver_sql("PRAGMA user_version").scalar()
             if version not in (0,1):

@@ -16,5 +16,5 @@ publisher,product_contains,label
 # Các hãng VPN khác (Proton AG, NordVPN, Surfshark, Windscribe, TunnelBear, Psiphon...) CHƯA
 # kiểm chứng chữ ký trên máy này nên CHƯA thêm. Lưu ý: Proton AG ký cả Proton Mail/Drive/Pass,
 # khi thêm cần product_contains = VPN.
-"Cloudflare, Inc.",Cloudflare One Client,Ứng dụng VPN Cloudflare WARP
+"Cloudflare, Inc.",Cloudflare One Client,VPN Cloudflare WARP
 "Cloudflare, Inc.",warp-,Thành phần của Cloudflare WARP

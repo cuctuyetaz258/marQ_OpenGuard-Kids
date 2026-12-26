@@ -8,7 +8,7 @@ import secrets
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .models import Database, one, rows, run
+from .models import Database, default_db_path, one, rows, run
 from .routes import (
     audit as audit_routes,
     auth as auth_routes,
@@ -32,6 +32,10 @@ from .security import Vault, digest, password_hash, sign
 
 DAY = 86400
 RETENTION_DAYS = 90
+VN_TZ = timezone(timedelta(hours=7))  # báo cáo tính theo giờ Việt Nam (docs/PROTOCOL.md)
+# Sự kiện về thời gian sử dụng, không gắn với ứng dụng hay tên miền nào -> subject được để trống
+SUBJECTLESS_EVENTS = {"quota_warning", "locked", "unlock_request", "override_granted"}
+REQUEST_ALIASES = {"extra_time": "more_time", "report_wrong_block": "wrong_block"}
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DIR = ROOT / "dashboard"
 
@@ -58,6 +62,17 @@ def clean(val, max_len: int = 120, allow_empty: bool = False) -> str:
 def subject(val) -> str:
     s = clean(val, 180).lower().rstrip(".")
     if "://" in s or "/" in s or "?" in s or " " in s:
+        raise HTTPException(422, "Only domain or app basename is allowed (no full URL)")
+    return s
+
+
+def app_or_domain(val, allow_empty: bool = False) -> str:
+    """Tên miền, hoặc tên tệp ứng dụng (được có dấu cách nếu là .exe, vd "Cloudflare WARP.exe").
+
+    Vẫn từ chối URL, đường dẫn và chuỗi có dấu cách khác (có thể là tiêu đề cửa sổ, NT2).
+    """
+    s = clean(val, 180, allow_empty).lower().rstrip(".")
+    if re.search(r'[\\/?#:*"<>|\x00-\x1f]', s) or (" " in s and not s.endswith(".exe")):
         raise HTTPException(422, "Only domain or app basename is allowed (no full URL)")
     return s
 
@@ -91,7 +106,7 @@ def initial_policy(child_id: str, author: str) -> dict:
             "social": "block",
             "games": "block",
             "adult": "block",
-            "unknown": "allow",
+            "uncategorized": "allow",
         },
         "blocked_domains": [],
         "allowed_domains": [],
@@ -108,9 +123,10 @@ def initial_policy(child_id: str, author: str) -> dict:
 def create_app(
     db_path: str | Path | None = None,
     master_key: str | None = None,
-    host: str = "localhost",
+    host: str | None = None,
 ) -> FastAPI:
-    db_file = Path(db_path or os.environ.get("OGK_DB_PATH", ROOT / "server" / "ogk.sqlite3"))
+    db_file = Path(db_path or default_db_path())
+    host = host or os.environ.get("OGK_SERVER_HOST") or "localhost"
     key_hex = master_key or os.environ.get("OGK_MASTER_KEY")
     if not key_hex:
         raise RuntimeError("Thiếu biến môi trường OGK_MASTER_KEY (64 ký tự hex).")
@@ -231,8 +247,65 @@ def create_app(
             for r in rs
         ]
 
+    def child_history(items: list[dict]) -> list[dict]:
+        """Nhật ký cho trẻ (NT5): ai, lúc nào, đổi gì, cũ -> mới. Không kèm IP (docs/PRIVACY.md).
+
+        Chỉ gửi các trường đã đổi của 20 mục mới nhất để gói tin tới tray luôn nhỏ.
+        """
+        def hours(slots):
+            return sum(day.count("1") for day in slots) / 2
+
+        result = []
+        for a in items[:20]:
+            old, new = a["old"] or {}, a["new"] or {}
+            entry = {"id": a["id"], "actor": a["actor"], "ts": a["ts"], "action": a["action"], "old": {}, "new": {}}
+            if a["action"] == "policy":
+                for k in new:
+                    if k in ("id", "version", "author", "set_by") or old.get(k) == new[k]:
+                        continue
+                    if k == "slots":
+                        entry["old"][k], entry["new"][k] = hours(old.get(k, [])), hours(new[k])
+                    elif k == "category_actions":
+                        before = old.get(k, {})
+                        changed = [c for c in new[k] if before.get(c) != new[k][c]]
+                        entry["old"][k] = {c: before.get(c) for c in changed}
+                        entry["new"][k] = {c: new[k][c] for c in changed}
+                    else:
+                        entry["old"][k], entry["new"][k] = old.get(k), new[k]
+            elif a["action"] == "respond":
+                entry["new"] = {k: new.get(k) for k in ("approved", "response")}
+            result.append(entry)
+        return result
+
+    def usage_series(conn, child_id: str) -> tuple[list[dict], list[dict]]:
+        """Tổng thời lượng dùng ứng dụng: 7 ngày gần nhất và 4 tuần gần nhất (tuần bắt đầu thứ Hai)."""
+        today = datetime.now(VN_TZ).date()
+        monday = today - timedelta(days=today.weekday())
+        by_day = {today - timedelta(days=i): 0.0 for i in range(6, -1, -1)}
+        by_week = {monday - timedelta(weeks=i): 0.0 for i in range(3, -1, -1)}
+        first = min(min(by_day), min(by_week))
+        start = datetime(first.year, first.month, first.day, tzinfo=VN_TZ).timestamp()
+        for e in rows(
+            conn,
+            "SELECT e.ts, e.duration_sec FROM events e JOIN devices d ON d.id = e.device_id "
+            "WHERE d.child_id=? AND e.type='app_stop' AND e.ts>=?",
+            (child_id, start),
+        ):
+            day = datetime.fromtimestamp(e["ts"], VN_TZ).date()
+            week = day - timedelta(days=day.weekday())
+            if day in by_day:
+                by_day[day] += e["duration_sec"]
+            if week in by_week:
+                by_week[week] += e["duration_sec"]
+        return (
+            [{"date": k.isoformat(), "seconds": round(v)} for k, v in by_day.items()],
+            [{"week_start": k.isoformat(), "seconds": round(v)} for k, v in by_week.items()],
+        )
+
     def report(conn, child_id: str, days: int) -> dict:
-        since = time.time() - days * DAY
+        # days=1 là "Hôm nay" (từ 0 giờ, giờ Việt Nam), days=7 là hôm nay và 6 ngày trước
+        midnight = datetime.now(VN_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+        since = midnight.timestamp() - (days - 1) * DAY
         ev = rows(
             conn,
             "SELECT e.* FROM events e JOIN devices d ON d.id = e.device_id "
@@ -252,11 +325,14 @@ def create_app(
         reqs = rows(
             conn,
             "SELECT r.* FROM requests r JOIN devices d ON d.id = r.device_id "
-            "WHERE d.child_id=? AND r.ts>=? ORDER BY r.ts DESC",
+            "WHERE d.child_id=? AND r.ts>=? ORDER BY r.ts DESC LIMIT 100",
             (child_id, since),
         )
+        by_day, by_week = usage_series(conn, child_id)
         return {
             "days": days,
+            "usage_by_day": by_day,
+            "usage_by_week": by_week,
             "blocked": blocked,
             "apps": [
                 {"subject": k, "seconds": v}
@@ -291,7 +367,7 @@ def create_app(
                     if set(data) - allowed_event_keys:
                         fail(422, "Unexpected event field")
                     ev_type = clean(data.get("type"), 40)
-                    subj = subject(data.get("subject", ""))
+                    subj = app_or_domain(data.get("subject", ""), allow_empty=ev_type in SUBJECTLESS_EVENTS)
                     dur = float(data.get("duration_sec", 0) or 0)
                     ts = _parse_ts(data.get("ts"))
                     pol_id = clean(data.get("policy_id", ""), 64, allow_empty=True)
@@ -305,7 +381,8 @@ def create_app(
                         accepted.append(key)
                 elif kind == "requests":
                     req_type = clean(data.get("type", "more_time"), 40)
-                    subj = subject(data.get("subject", "")) if data.get("subject") else ""
+                    req_type = REQUEST_ALIASES.get(req_type, req_type)
+                    subj = app_or_domain(data.get("subject") or "", allow_empty=True)
                     ts = _parse_ts(data.get("ts"))
                     cur = run(
                         conn,
@@ -346,10 +423,10 @@ def create_app(
         enroll_routes.build_router(db, vault, parent, owned, audit, clean, fail, uid, dumps, prune, initial_policy)
     )
     app.include_router(
-        policy_routes.build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, fail, dumps)
+        policy_routes.build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, app_or_domain, fail, dumps)
     )
     app.include_router(
-        heartbeat_routes.build_router(db, bearer, fail, prune, report, history, pending)
+        heartbeat_routes.build_router(db, bearer, fail, prune, report, history, child_history, pending)
     )
     app.include_router(events_routes.build_router(upload))
     app.include_router(

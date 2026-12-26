@@ -11,7 +11,7 @@ from ..security import sign
 DAY = 86400
 
 
-def build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, fail, dumps):
+def build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, app_or_domain, fail, dumps):
     router = APIRouter()
 
     @router.post("/parent/children/{child_id}/policy")
@@ -42,17 +42,18 @@ def build_router(db, vault, host, parent, owned, bearer, audit, clean, subject, 
                         raise ValueError()
                     for item in new[field]:
                         if isinstance(item, dict) and field.endswith("apps"):
-                            subject(item.get("name", ""))
+                            app_or_domain(item.get("name", ""))
                             clean(item.get("label", ""), 100, True)
                             if item.get("sha256") and not re.fullmatch("[0-9a-fA-F]{64}", item["sha256"]):
                                 raise ValueError()
                         else:
-                            if not subject(item):
-                                raise ValueError()
+                            (app_or_domain if field.endswith("apps") else subject)(item)
                 if any(type(new[k]) is not bool for k in ("safesearch", "block_doh")):
                     raise ValueError()
             except (ValueError, TypeError, KeyError):
                 fail(422, "Invalid policy")
+            new["category_actions"].pop("unknown", None)  # tên nhóm cũ, bộ lọc không dùng
+            new["category_actions"].setdefault("uncategorized", "allow")
             new["category_actions"]["adult"] = "block"
             run(conn, "UPDATE children SET policy=? WHERE id=?", (dumps(new), child_id))
             audit(conn, child_id, p["username"], req, "policy", old, new)

@@ -18,7 +18,7 @@
 | POST /parent/children/{id}/policy | Sửa quota, slot, nhóm/lists domain/app, SafeSearch, DoH, lý do |
 | POST /parent/devices/{id}/command | lock, unlock, add_time, erase, revoke |
 | POST /parent/requests/{id}/respond | approved, response |
-| GET /parent/children/{id}/report?days=1 hoặc 7 | Thống kê theo giờ VN (UTC+7) |
+| GET /parent/children/{id}/report?days=1 hoặc 7 | Thống kê theo giờ VN (UTC+7), days=1 tính từ 0 giờ; kèm usage_by_day (7 ngày) và usage_by_week (4 tuần) |
 | GET /parent/children/{id}/audit | Nhật ký thay đổi luật, thời gian, tác giả và old/new |
 
 ## Policy
@@ -39,7 +39,7 @@
 }
 ```
 
-Chỉ 7 trường; không nhận URL đầy đủ, path, nội dung màn hình hoặc phím bấm. Request dùng extra_time/more_time hoặc wrong_block/report_wrong_block, subject là ứng dụng/tên miền nếu có. ID item UUID dùng để xử lý retry một lần. Sau erase, generation tăng; server từ chối generation cũ. Agent bỏ outbox/usage/child_view trước ACK. Thu hồi thiết bị vô hiệu hóa access và refresh token.
+Chỉ 7 trường; không nhận URL đầy đủ, path, nội dung màn hình hoặc phím bấm. Subject được trống với quota_warning, locked, unlock_request, override_granted; tên tệp .exe được có dấu cách. Lô có mục không hợp lệ bị từ chối cả lô (422); Agent chia nhỏ lô để chỉ bỏ mục hỏng. Request dùng more_time (extra_time là tên cũ, server tự đổi) hoặc wrong_block/report_wrong_block, subject là ứng dụng/tên miền nếu có. ID item UUID dùng để xử lý retry một lần. Sau erase, generation tăng; server từ chối generation cũ. Agent bỏ outbox/usage/child_view trước ACK. Thu hồi thiết bị vô hiệu hóa access và refresh token.
 
 ## Commands
 

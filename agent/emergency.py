@@ -6,24 +6,15 @@ EMERGENCY_DOMAINS = (
     "chinhphu.vn",
 )
 
+# Chỉ ứng dụng GỌI ĐIỆN của Windows (Phone Link). Không đưa explorer.exe, taskmgr.exe... vào đây:
+# khóa Windows không tắt chương trình nào, còn miễn khóa cho chúng thì trẻ chỉ cần bấm ra desktop
+# là máy không bao giờ khóa. Bàn phím ảo, kính lúp, trình đọc có sẵn ở màn hình khóa của Windows.
 EMERGENCY_PROCESSES = {
-    "explorer.exe",
-    "winlogon.exe",
-    "csrss.exe",
-    "lsass.exe",
-    "services.exe",
-    "svchost.exe",
-    "dwm.exe",
-    "taskmgr.exe",
-    "sihost.exe",
-    "shellexperiencehost.exe",
-    "startmenuexperiencehost.exe",
-    "osk.exe",           # Bàn phím ảo hỗ trợ
-    "magnify.exe",       # Kính lúp hỗ trợ
-    "narrator.exe",      # Trình đọc màn hình
-    "yourphone.exe",     # Liên kết điện thoại (cuộc gọi)
+    "yourphone.exe",
     "phoneexperiencehost.exe",
 }
+# Hoãn khóa tối đa chừng này cho một lần khóa, để không thể mở ứng dụng gọi điện mà dùng máy mãi
+EMERGENCY_CALL_SECONDS = 300
 
 EMERGENCY_NUMBERS_INFO = (
     "Nếu em cần giúp đỡ khẩn cấp, hãy gọi ngay:\n"

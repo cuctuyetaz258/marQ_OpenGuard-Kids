@@ -32,6 +32,14 @@ def verify_command(command, secret):
     return command
 
 
+class RemoteError(ValueError):
+    """Server trả mã lỗi HTTP; ``status`` cho biết có nên gửi lại hay không."""
+
+    def __init__(self, path, status):
+        super().__init__(f"{path} returned {status}")
+        self.status = status
+
+
 class Remote:
     def __init__(self, base, certificate):
         self.url = urlsplit(base)
@@ -61,8 +69,10 @@ class Remote:
                          None if payload is None else json.dumps(payload), headers)
             response = conn.getresponse()
             raw = response.read(1048577)
-            if response.status >= 300 or len(raw) > 1048576:
-                raise ValueError(f"{path} returned {response.status} or exceeded size limit")
+            if response.status >= 300:
+                raise RemoteError(path, response.status)
+            if len(raw) > 1048576:
+                raise ValueError(f"{path} exceeded size limit")
             return json.loads(raw) if raw else {}
         finally:
             conn.close()

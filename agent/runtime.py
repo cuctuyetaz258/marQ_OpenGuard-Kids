@@ -6,9 +6,9 @@ import uuid
 from datetime import datetime, timezone
 
 from cache import Cache
-from emergency import is_emergency_process
+from emergency import EMERGENCY_CALL_SECONDS, is_emergency_process
 from screen_time import tick
-from sync import Remote, verify, verify_command
+from sync import Remote, RemoteError, verify, verify_command
 
 
 class Agent:
@@ -20,11 +20,13 @@ class Agent:
         self.locked = False
         self.seen = 0
         self.clock_alert = False
+        self.call_since = None  # lúc bắt đầu hoãn khóa cho cuộc gọi khẩn cấp
         self.anchor = max(time.time(), self.cache.get("clock", 0))
         self.start = time.monotonic()
         self.stop = threading.Event()
         self.filters = None
         self.network_lock = threading.RLock()
+        self.command_online = threading.Event()  # kênh WSS nhận lệnh khẩn đang mở
 
     def now(self):
         return self.anchor + time.monotonic() - self.start
@@ -131,7 +133,8 @@ class Agent:
         with self.cache.transaction():
             now = time.monotonic()
             self.seen = now
-            if packet.get("request") in ("extra_time", "wrong_block"):
+            # "extra_time" là tên cũ của "more_time" (docs/PROTOCOL.md)
+            if packet.get("request") in ("more_time", "extra_time", "wrong_block"):
                 key = str(uuid.UUID(packet["request_id"]))
                 self.cache.db.execute(
                     "INSERT OR IGNORE INTO queue VALUES (?,?,?)",
@@ -140,7 +143,7 @@ class Agent:
                         "requests",
                         json.dumps(
                             {
-                                "type": packet["request"],
+                                "type": "wrong_block" if packet["request"] == "wrong_block" else "more_time",
                                 "child_id": self.config["child_id"],
                                 "subject": self.cache.get("last_block", {}).get("subject", "")
                                 if packet["request"] == "wrong_block"
@@ -171,9 +174,15 @@ class Agent:
             if packet.get("lock_applied"):
                 self.event("locked", p)
 
-            # NT6: không chặn tiến trình hệ thống/khẩn cấp ngay cả khi bị khóa
-            if result.get("lock") and is_emergency_process(packet.get("app", "")):
-                result["lock"] = False
+            # NT6: đang gọi điện thì hoãn khóa, có giới hạn. Mốc chỉ đặt lại khi hết lý do khóa,
+            # nên mở lại ứng dụng gọi điện không được hoãn thêm lần nữa.
+            if not result["reason"]:
+                self.call_since = None
+            elif result["lock"] and is_emergency_process(packet.get("app", "")):
+                if self.call_since is None:
+                    self.call_since = now
+                if now - self.call_since < EMERGENCY_CALL_SECONDS:
+                    result["lock"] = False
 
             if expired and not result["reason"]:
                 result["reason"] = "Quy định đã hết hạn — áp dụng quy định mặc định an toàn."
@@ -281,16 +290,38 @@ class Agent:
                 raise ValueError("Waiting for erase command")
             with self.cache.transaction():
                 self.cache.prune(self.now() - 90 * 86400)
-            batch = self.cache.batch()
-        for kind in ("events", "requests"):
-            items = [{"id": key, "data": body} for key, k, body in batch if k == kind]
-            if not items:
-                continue
+            # Yêu cầu của trẻ gửi trước, để sự kiện tồn đọng không làm trẻ phải chờ
+            batches = [(kind, self.cache.batch(kind)) for kind in ("requests", "events")]
+        for kind, batch in batches:
+            items = [{"id": key, "data": body} for key, _, body in batch]
+            self._upload(kind, items, generation, access, [30])
+
+    def _upload(self, kind, items, generation, access, budget):
+        """Gửi một lô. Lô bị từ chối 422 thì chia đôi để tìm đúng mục hỏng và chỉ bỏ mục đó.
+
+        Trước đây một mục không hợp lệ làm cả hàng đợi bị gửi lại mãi. ``budget`` giới hạn số lần
+        gọi mỗi nhịp để không chạm giới hạn tần suất của server; phần còn lại gửi ở nhịp sau.
+        """
+        if not items or budget[0] <= 0:
+            return
+        budget[0] -= 1
+        try:
             receipt = self.remote.call("/" + kind, {"items": items, "generation": generation}, access)
-            accepted = set(receipt.get("accepted_ids", []))
-            for item in items:
-                if item["id"] in accepted:
-                    self.cache.ack(item["id"])
+        except RemoteError as exc:
+            if exc.status != 422:
+                raise
+            if len(items) == 1:
+                logging.error("Server rejected one %s item (type %s); dropped", kind, items[0]["data"].get("type"))
+                self.cache.ack(items[0]["id"])
+                return
+            middle = len(items) // 2
+            self._upload(kind, items[:middle], generation, access, budget)
+            self._upload(kind, items[middle:], generation, access, budget)
+            return
+        accepted = set(receipt.get("accepted_ids", []))
+        for item in items:
+            if item["id"] in accepted:
+                self.cache.ack(item["id"])
 
     def network_loop(self):
         while not self.stop.is_set():
@@ -324,6 +355,7 @@ class Agent:
                     ) as ws:
                         self.remote.check_peer(ws.socket)
                         ws.send(json.dumps({"access_token": token["value"]}))
+                        self.command_online.set()
                         while not self.stop.is_set():
                             try:
                                 command = json.loads(ws.recv(timeout=1))
@@ -335,4 +367,6 @@ class Agent:
                             ws.send(json.dumps({"ack": command["id"]}))
                 except (OSError, WebSocketException, ValueError, KeyError, TypeError):
                     pass
+                finally:
+                    self.command_online.clear()
             self.stop.wait(2)

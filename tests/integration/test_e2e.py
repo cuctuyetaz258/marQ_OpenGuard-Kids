@@ -75,6 +75,8 @@ class E2E(unittest.TestCase):
                     agent.desktop(packet)
                     worker_ws=threading.Thread(target=agent.command_loop,daemon=True)
                     worker_ws.start()
+                    # Đo từ lúc gửi lệnh; thời gian mở kết nối lần đầu không tính vào giới hạn 5 giây
+                    self.assertTrue(agent.command_online.wait(20))
                     start=time.monotonic()
                     cmd=parent.post(f"/parent/devices/{identity['device_id']}/command",json={"type":"add_time"})
                     self.assertEqual(cmd.status_code,200)

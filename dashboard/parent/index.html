@@ -29,7 +29,7 @@
 <div class="grid">
 <section class="panel"><h2>Thiết bị</h2><div id="devices"></div></section>
 <section class="panel"><h2>Yêu cầu từ trẻ</h2><div id="requests"></div></section>
-<section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select></div><div class="grid"><div><h3>Ứng dụng</h3><div id="apps"></div></div><div><h3>Tên miền</h3><div id="domains"></div></div></div></section>
+<section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select></div><div class="grid"><div><h3>Thời gian dùng máy 7 ngày qua (phút)</h3><div id="usage-day" class="chart"></div></div><div><h3>Thời gian dùng máy theo tuần (phút)</h3><div id="usage-week" class="chart"></div></div></div><div class="grid"><div><h3>Top 10 ứng dụng</h3><div id="apps"></div></div><div><h3>Top 10 tên miền</h3><div id="domains"></div></div></div></section>
 <section class="panel wide"><div class="heading"><h2>Quy tắc sử dụng</h2><span id="version"></span></div><form id="policy-form">
 <div class="grid"><label>Phút / ngày thường<input name="weekday_minutes" type="number" min="0" max="1440" required></label><label>Phút / cuối tuần<input name="weekend_minutes" type="number" min="0" max="1440" required></label></div>
 <h3>Khung giờ được phép</h3><p>Mỗi ô tương ứng 30 phút. Ô xanh là được phép sử dụng.</p><div id="schedule" class="schedule"></div>

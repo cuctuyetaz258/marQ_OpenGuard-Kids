@@ -262,7 +262,7 @@ function setPolicy(p) {
         o.value = v;
         s.append(o);
       }
-      s.value = p.category_actions[k];
+      s.value = p.category_actions[k] || "allow";
       s.disabled = !writable || k === "adult";
       l.append(s);
       return l;
@@ -287,8 +287,8 @@ form("policy-form", async f => {
       .filter(Boolean)
       .map(x => (k.endsWith("apps") && x.startsWith("{") ? JSON.parse(x) : x));
   }
-  for (const k of Object.keys(policy.category_actions)) {
-    b.category_actions[k] = f.elements["category_" + k]?.value || policy.category_actions[k];
+  for (const s of f.querySelectorAll("select[name^=category_]")) {
+    b.category_actions[s.name.slice("category_".length)] = s.value;
   }
   await api("/parent/children/" + selected + "/policy", b);
   notify("Đã lưu phiên bản quy tắc mới.");
@@ -308,6 +308,8 @@ function renderMetric(id, data, key, unit) {
   }
   if (!data.length) $(id).append(txt("p", "Chưa có dữ liệu.", "empty"));
 }
+
+const REQUEST_STATES = { pending: "Đang chờ", approved: "Đã đồng ý", denied: "Đã từ chối" };
 
 const AUDIT_ACTIONS = {
   create_child: "Tạo hồ sơ trẻ",
@@ -353,9 +355,8 @@ function fmtVal(v) {
 
 function buildAuditDetails(a) {
   const wrap = document.createElement("div");
-  let oldObj = null, newObj = null;
-  try { oldObj = JSON.parse(a.old); } catch {}
-  try { newObj = JSON.parse(a.new); } catch {}
+  // Server đã trả old/new ở dạng đối tượng, không phải chuỗi JSON
+  const oldObj = a.old, newObj = a.new;
 
   if (a.action === "policy" && oldObj && newObj) {
     const changes = [];
@@ -407,6 +408,28 @@ function buildAuditDetails(a) {
   return wrap;
 }
 
+function renderChart(id, data, label) {
+  const max = Math.max(1, ...data.map(x => x.seconds));
+  $(id).replaceChildren(
+    ...data.map(x => {
+      const minutes = Math.round(x.seconds / 60);
+      const col = txt("div", "", "chart-col");
+      const bar = txt("div", "", "chart-bar");
+      bar.style.height = Math.round((x.seconds / max) * 100) + "%";
+      const area = txt("div", "", "chart-area");
+      area.append(bar);
+      col.append(txt("strong", String(minutes)), area, txt("span", label(x)));
+      col.title = label(x) + ": " + minutes + " phút";
+      return col;
+    })
+  );
+}
+
+function shortDate(iso) {
+  const [, m, d] = iso.split("-");
+  return Number(d) + "/" + Number(m);
+}
+
 async function reports() {
   if (!selected) return;
   const base = "/parent/children/" + selected;
@@ -418,6 +441,8 @@ async function reports() {
   const r = $("period").value === "1" ? daily : week;
   $("blocked-count").textContent = daily.blocked;
   $("pending-count").textContent = week.requests.filter(x => x.state === "pending").length;
+  renderChart("usage-day", daily.usage_by_day, x => shortDate(x.date));
+  renderChart("usage-week", daily.usage_by_week, x => "Từ " + shortDate(x.week_start));
   renderMetric("apps", r.apps, "seconds", " giây");
   renderMetric("domains", r.domains, "count", " lượt");
 
@@ -426,8 +451,8 @@ async function reports() {
     ...week.requests.map(x => {
       const n = txt("div", "", "item");
       n.append(
-        txt("strong", x.type === "more_time" ? "Xin thêm 15 phút" : "Báo chặn nhầm"),
-        txt("p", x.subject + " · " + x.state + (x.response ? " · " + x.response : ""))
+        txt("strong", ["more_time", "extra_time"].includes(x.type) ? "Xin thêm 15 phút" : "Báo chặn nhầm"),
+        txt("p", (x.subject ? x.subject + " · " : "") + (REQUEST_STATES[x.state] || x.state) + (x.response ? " · " + x.response : ""))
       );
       if (writable && x.state === "pending") {
         const a = txt("div", "", "actions");
@@ -458,7 +483,7 @@ async function reports() {
       const label = AUDIT_ACTIONS[a.action] || a.action;
       n.append(
         txt("strong", a.actor + " · " + label),
-        txt("p", new Date(a.ts * 1000).toLocaleString("vi-VN"))
+        txt("p", new Date(a.ts * 1000).toLocaleString("vi-VN") + " · IP: " + a.ip)
       );
       const d = document.createElement("details");
       d.append(txt("summary", "Chi tiết thay đổi"), buildAuditDetails(a));

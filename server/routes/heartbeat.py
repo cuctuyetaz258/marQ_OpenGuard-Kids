@@ -8,7 +8,7 @@ from ..models import one, run
 DAY = 86400
 
 
-def build_router(db, bearer, fail, prune, report, history, pending):
+def build_router(db, bearer, fail, prune, report, history, child_history, pending):
     router = APIRouter()
 
     @router.post("/heartbeat")
@@ -35,7 +35,7 @@ def build_router(db, bearer, fail, prune, report, history, pending):
                     "summary": f"Hôm nay: {today['blocked']} lần chặn; tuần: {week['blocked']} lần chặn.",
                     "daily": today,
                     "weekly": week,
-                    "audit": h,
+                    "audit": child_history(h),
                     "policy": json.loads(child["policy"]),
                     "responses": [r["response"] for r in week["requests"] if r["response"]],
                     "history": [f"{a['actor']}: {a['action']}" for a in h[:10]],

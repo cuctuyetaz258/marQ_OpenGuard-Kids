@@ -21,7 +21,7 @@ class FilterRuntime:
         if self.dns is None:
             callbacks=dict(notice_sink=self.agent.filter_notice,event_sink=self.agent.filter_event,
                            device_id=self.agent.config["device_id"],child_id=self.agent.config["child_id"])
-            self.dns=DNSProxy(policy,port=self.port,also_ipv6_loopback=self.port==53,**callbacks)
+            self.dns=DNSProxy(policy,port=self.port,also_ipv6_loopback=True,**callbacks)
             try:
                 self.dns.start()
                 if self.username:

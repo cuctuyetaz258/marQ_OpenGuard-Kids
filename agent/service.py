@@ -49,7 +49,7 @@ class KidsService(win32serviceutil.ServiceFramework):
         for worker in workers:
             worker.start()
         started = time.monotonic()
-        filters = FilterRuntime(agent,int(config.get('dns_port',5353)),config.get('lab_username'),
+        filters = FilterRuntime(agent,int(config.get('dns_port',15353)),config.get('lab_username'),
                                 dry_run=not bool(config.get('enable_app_enforcement',False)))
         try:
             while not self.halt.wait(.5):

@@ -54,6 +54,8 @@ BLOCK_EVENT_WINDOW = 60  # giây — cùng một trang bị chặn chỉ ghi 1 s
 QUERY_EVENT_WINDOW = 300 # giây — truy cập bình thường chỉ ghi 1 sự kiện mỗi 5 phút
 
 # Không ghi sự kiện cho truy vấn nội bộ/tra ngược (không có ý nghĩa với phụ huynh)
+# Tên ngược của chính máy này: nslookup hỏi trước mỗi lần tra để in tên máy chủ DNS
+_LOOPBACK_PTR = {"1.0.0.127.in-addr.arpa", "1." + "0." * 31 + "ip6.arpa"}
 _SILENT_SUFFIXES = (".arpa", ".local", ".lan", ".home", ".localdomain")
 
 
@@ -122,6 +124,9 @@ class DNSProxy:
 
         if q.qclass != dm.CLASS_IN or "." not in q.name:
             return self.forward(query, via_tcp)   # tên nội bộ: không lọc
+        if q.qtype == dm.QTYPE_PTR and q.name.lower().rstrip(".") in _LOOPBACK_PTR:
+            # Trả lời ngay tại máy: upstream không biết tên này, và nếu nó chậm thì nslookup hết giờ chờ
+            return dm.build_response(query, dm.RCODE_NXDOMAIN)
 
         decision = self.filter.decide(q.name)
         self._report(decision)

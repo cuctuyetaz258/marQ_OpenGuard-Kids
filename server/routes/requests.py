@@ -34,7 +34,7 @@ def build_router(db, parent, device_for, audit, clean, fail, command, upload):
                 != 1
             ):
                 fail(409, "Already resolved")
-            if approved and r["type"] == "more_time":
+            if approved and r["type"] in ("more_time", "extra_time"):
                 command(conn, d, "add_time")
             audit(
                 conn,

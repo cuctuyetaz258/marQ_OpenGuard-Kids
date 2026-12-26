@@ -1,19 +1,31 @@
 """Create a parent account for a local, synthetic lab."""
 import argparse
 import getpass
-import os
 import uuid
-from .models import Database, run
+
+from .models import Database, default_db_path, one, run
 from .security import password_hash
 
-def main():
-    parser=argparse.ArgumentParser()
-    parser.add_argument("username")
-    args=parser.parse_args()
-    pw=getpass.getpass("Password (min 10 chars): ")
-    db=Database(os.environ.get("OGK_DB","openguard.sqlite"))
-    with db.transaction() as conn:
-        run(conn,"INSERT INTO parents(id,username,password) VALUES(?,?,?)",(str(uuid.uuid4()),args.username.lower(),password_hash(pw)))
-    print("Parent account created.")
 
-if __name__=="__main__": main()
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("username")
+    args = parser.parse_args()
+    username = args.username.strip().lower()
+    path = default_db_path()
+    db = Database(path)
+    with db.transaction() as conn:
+        if one(conn, "SELECT id FROM parents WHERE username=?", (username,)):
+            parser.error(f"Tài khoản '{username}' đã có trong {path}")
+    pw = getpass.getpass("Password (min 10 chars): ")
+    try:
+        hashed = password_hash(pw)
+    except ValueError:
+        parser.error("Mật khẩu phải dài từ 10 đến 256 ký tự")
+    with db.transaction() as conn:
+        run(conn, "INSERT INTO parents(id,username,password) VALUES(?,?,?)", (str(uuid.uuid4()), username, hashed))
+    print(f"Parent account created in {path}")
+
+
+if __name__ == "__main__":
+    main()
