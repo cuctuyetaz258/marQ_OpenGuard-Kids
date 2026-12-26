@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 from cache import Cache
+from emergency import is_emergency_process
 from screen_time import tick
 from sync import Remote, verify, verify_command
 
@@ -30,23 +31,48 @@ class Agent:
 
     def event(self, kind, policy, subject="", duration=0):
         c = self.config
-        self.cache.queue("events", dict(ts=datetime.fromtimestamp(self.now(), timezone.utc).isoformat(),
-            device_id=c["device_id"], child_id=c["child_id"], type=kind, subject=subject,
-            duration_sec=duration, policy_id=policy["id"]))
+        self.cache.queue(
+            "events",
+            dict(
+                ts=datetime.fromtimestamp(self.now(), timezone.utc).isoformat(),
+                device_id=c["device_id"],
+                child_id=c["child_id"],
+                type=kind,
+                subject=subject,
+                duration_sec=duration,
+                policy_id=policy["id"],
+            ),
+        )
 
     def visible(self):
-        return bool(self.seen and time.monotonic()-self.seen <= 5 and not self.stop.is_set())
+        return bool(self.seen and time.monotonic() - self.seen <= 5 and not self.stop.is_set())
 
-    def filter_policy(self):
-        from filters.policy import FilterPolicy, default_policy
+    def _effective_policy_dict(self):
+        """Trả về (policy_dict, is_expired). Đồng nhất fallback về default_policy() (F1)."""
+        from filters.policy import default_policy
+
         envelope = self.cache.get("policy")
         if envelope:
             p = verify(envelope, self.config["hmac_key"])
             if self.now() <= p["expires_at"]:
-                return FilterPolicy.from_dict(p)
-        p = default_policy()
-        p.server_host = self.remote.url.hostname
-        return p
+                return p, False
+        fallback = default_policy()
+        fallback.server_host = self.remote.url.hostname
+        d = fallback.to_dict()
+        d.setdefault("id", d.get("policy_id", "default"))
+        d.setdefault("weekday_minutes", 120)
+        d.setdefault("weekend_minutes", 180)
+        d.setdefault("slots", ["1" * 48] * 7)
+        d.setdefault("reason", "Quy định đã hết hạn — áp dụng quy định mặc định an toàn.")
+        d.setdefault("author", "hệ thống")
+        d["expired_fallback"] = True
+        return d, True
+
+    def filter_policy(self):
+        from filters.policy import FilterPolicy
+
+        p, _ = self._effective_policy_dict()
+        return FilterPolicy.from_dict(p)
 
     def filter_event(self, payload):
         if not self.visible():
@@ -61,42 +87,45 @@ class Agent:
         if not self.visible():
             return
         with self.cache.transaction():
-            block = {"reason":notice.reason,"author":notice.rule_owner,"subject":notice.subject}
+            block = {"reason": notice.reason, "author": notice.rule_owner, "subject": notice.subject}
             self.cache.put("block", block)
             self.cache.put("last_block", block)
 
     def app_usage(self, packet, p, elapsed):
         # The tray supplies only the foreground executable basename, never a title or path.
-        name=packet.get("app","")
-        if not isinstance(name,str) or len(name)>100 or any(c in name for c in "/\\?#@:") or any(ord(c)<32 for c in name):
-            name=""
-        if packet["locked"] or float(packet["idle"])>=300:
-            name=""
-        previous=self.cache.get("foreground",{"name":"","seconds":0.0})
-        active=0 if packet["locked"] else max(0,elapsed-max(0,float(packet["idle"])-300))
+        name = packet.get("app", "")
+        if (
+            not isinstance(name, str)
+            or len(name) > 100
+            or any(c in name for c in "/\\?#@:")
+            or any(ord(c) < 32 for c in name)
+        ):
+            name = ""
+        if packet["locked"] or float(packet["idle"]) >= 300:
+            name = ""
+        previous = self.cache.get("foreground", {"name": "", "seconds": 0.0})
+        active = 0 if packet["locked"] else max(0, elapsed - max(0, float(packet["idle"]) - 300))
         if previous["name"]:
-            previous["seconds"]+=active
-            if previous["name"]!=name or previous["seconds"]>=60:
-                self.event("app_stop",p,previous["name"],round(previous["seconds"],3))
-                previous={"name":"","seconds":0.0}
+            previous["seconds"] += active
+            if previous["name"] != name or previous["seconds"] >= 60:
+                self.event("app_stop", p, previous["name"], round(previous["seconds"], 3))
+                previous = {"name": "", "seconds": 0.0}
         if name and not previous["name"]:
-            self.event("app_start",p,name)
-            previous={"name":name,"seconds":0.0}
-        self.cache.put("foreground",previous)
+            self.event("app_start", p, name)
+            previous = {"name": name, "seconds": 0.0}
+        self.cache.put("foreground", previous)
 
     def report_block(self, kind, subject, author, reason):
         """TV2 calls this after enforcing a rule; subject is an app name or base domain."""
         if kind not in ("blocked_app", "blocked_domain") or not subject or any(c in subject for c in "/\\?#"):
             raise ValueError("Expected an app name or base domain")
-        if not self.seen or time.monotonic()-self.seen > 5:
+        if not self.seen or time.monotonic() - self.seen > 5:
             return
         with self.cache.transaction():
-            envelope = self.cache.get("policy")
-            if envelope:
-                policy = verify(envelope, self.config["hmac_key"])
-                self.event(kind, policy, subject)
-                self.cache.put("block", {"reason": reason, "author": author, "subject":subject})
-                self.cache.put("last_block", {"subject":subject})
+            policy, _ = self._effective_policy_dict()
+            self.event(kind, policy, subject)
+            self.cache.put("block", {"reason": reason, "author": author, "subject": subject})
+            self.cache.put("last_block", {"subject": subject})
 
     def desktop(self, packet):
         with self.cache.transaction():
@@ -104,30 +133,54 @@ class Agent:
             self.seen = now
             if packet.get("request") in ("extra_time", "wrong_block"):
                 key = str(uuid.UUID(packet["request_id"]))
-                self.cache.db.execute("INSERT OR IGNORE INTO queue VALUES (?,?,?)", (key, "requests",
-                    json.dumps({"type":packet["request"], "child_id":self.config["child_id"],
-                                "subject":self.cache.get("last_block",{}).get("subject","") if packet["request"]=="wrong_block" else "",
-                                "ts":datetime.fromtimestamp(self.now(),timezone.utc).isoformat()})))
-            envelope = self.cache.get("policy")
-            result = dict(remaining=None, warnings=[], lock=False, grace=0, reason="", author="")
-            if envelope:
-                p = verify(envelope, self.config["hmac_key"])
-                clock = self.now()
-                if clock <= p["expires_at"]:
-                    state = self.cache.get("usage", {})
-                    elapsed = 0 if self.last is None or self.locked else min(5, now-self.last)
-                    result = tick(p, state, datetime.fromtimestamp(clock), elapsed,
-                                  float(packet["idle"]), bool(packet["locked"]))
-                    self.cache.put("usage", state)
-                    self.app_usage(packet,p,elapsed)
-                    for threshold in result["warnings"]:
-                        self.event("quota_warning", p, duration=threshold)
-                    if packet.get("lock_applied"):
-                        self.event("locked", p)
-                else:
-                    result["reason"] = "Quy định đã hết hạn. Em có thể tiếp tục sử dụng máy."
+                self.cache.db.execute(
+                    "INSERT OR IGNORE INTO queue VALUES (?,?,?)",
+                    (
+                        key,
+                        "requests",
+                        json.dumps(
+                            {
+                                "type": packet["request"],
+                                "child_id": self.config["child_id"],
+                                "subject": self.cache.get("last_block", {}).get("subject", "")
+                                if packet["request"] == "wrong_block"
+                                else "",
+                                "ts": datetime.fromtimestamp(self.now(), timezone.utc).isoformat(),
+                            }
+                        ),
+                    ),
+                )
+
+            p, expired = self._effective_policy_dict()
+            clock = self.now()
+            state = self.cache.get("usage", {})
+            elapsed = 0 if self.last is None or self.locked else min(5, now - self.last)
+            result = tick(
+                p,
+                state,
+                datetime.fromtimestamp(clock),
+                elapsed,
+                float(packet["idle"]),
+                bool(packet["locked"]),
+            )
+            self.cache.put("usage", state)
+            self.app_usage(packet, p, elapsed)
+            if elapsed > 0:
+                for threshold in result["warnings"]:
+                    self.event("quota_warning", p, duration=threshold)
+            if packet.get("lock_applied"):
+                self.event("locked", p)
+
+            # NT6: không chặn tiến trình hệ thống/khẩn cấp ngay cả khi bị khóa
+            if result.get("lock") and is_emergency_process(packet.get("app", "")):
+                result["lock"] = False
+
+            if expired and not result["reason"]:
+                result["reason"] = "Quy định đã hết hạn — áp dụng quy định mặc định an toàn."
+                result["author"] = "hệ thống"
+
             self.last, self.locked = now, bool(packet["locked"])
-            skew = abs(time.time()-self.now())
+            skew = abs(time.time() - self.now())
             if skew > 120 and not self.clock_alert:
                 logging.warning("Local clock differs from reference by %d seconds", int(skew))
                 self.cache.put("clock_alert_seconds", int(skew))
@@ -146,22 +199,32 @@ class Agent:
             op = command["type"]
             if op not in ("lock", "unlock", "add_15", "add_time", "erase"):
                 raise ValueError("Unknown command")
-            if not self.cache.db.execute("INSERT OR IGNORE INTO commands VALUES (?)", (command["id"],)).rowcount:
+            if not self.cache.db.execute(
+                "INSERT OR IGNORE INTO commands VALUES (?)", (command["id"],)
+            ).rowcount:
                 return
             if op == "erase":
-                self.cache.put("generation", command.get("generation", self.cache.get("generation",0)))
+                self.cache.put("generation", command.get("generation", self.cache.get("generation", 0)))
                 self.cache.db.execute("DELETE FROM queue")
-                self.cache.db.execute("DELETE FROM kv WHERE k IN ('usage','child_view','block','last_block','foreground')")
+                self.cache.db.execute(
+                    "DELETE FROM kv WHERE k IN ('usage','child_view','block','last_block','foreground')"
+                )
                 return
             state = self.cache.get("usage", {})
             if not state.get("day"):
-                state.update(day=datetime.fromtimestamp(self.now()).date().isoformat(),used=0,bonus=0,warned=[],forced=False)
-            if op in ("add_15","add_time"):
+                state.update(
+                    day=datetime.fromtimestamp(self.now()).date().isoformat(),
+                    used=0,
+                    bonus=0,
+                    warned=[],
+                    forced=False,
+                )
+            if op in ("add_15", "add_time"):
                 state["bonus"] += 900
                 state["warned"] = []
                 envelope = self.cache.get("policy")
                 if envelope:
-                    self.event("override_granted", verify(envelope,self.config["hmac_key"]), duration=900)
+                    self.event("override_granted", verify(envelope, self.config["hmac_key"]), duration=900)
             else:
                 state["forced"] = op == "lock"
             self.cache.put("usage", state)
@@ -170,46 +233,60 @@ class Agent:
         c = self.config
         token = self.cache.get("access")
         if not token or time.time() >= token["expires"]:
-            auth = self.remote.call("/auth/refresh", {"device_id": c["device_id"],
-                "refresh_token": self.cache.get("refresh", c["refresh_token"])})
-            token = {"value": auth["access_token"], "expires": time.time()+auth.get("expires_in",900)-30}
+            auth = self.remote.call(
+                "/auth/refresh",
+                {"device_id": c["device_id"], "refresh_token": self.cache.get("refresh", c["refresh_token"])},
+            )
+            token = {"value": auth["access_token"], "expires": time.time() + auth.get("expires_in", 900) - 30}
             with self.cache.transaction():
                 self.cache.put("access", token)
                 if auth.get("refresh_token"):
                     self.cache.put("refresh", auth["refresh_token"])
         access = token["value"]
         old = self.cache.get("policy", {}).get("policy", {}).get("version", 0)
-        reply = self.remote.call("/heartbeat", {"device_id": c["device_id"], "policy_version": old,
-            "used_seconds": self.cache.get("usage", {}).get("used",0), "status":"visible"}, access)
+        reply = self.remote.call(
+            "/heartbeat",
+            {
+                "device_id": c["device_id"],
+                "policy_version": old,
+                "used_seconds": self.cache.get("usage", {}).get("used", 0),
+                "status": "visible",
+            },
+            access,
+        )
         with self.cache.transaction():
             if "server_time" in reply:
                 self.anchor, self.start = float(reply["server_time"]), time.monotonic()
                 self.cache.put("clock", self.now())
             self.cache.put("child_view", reply.get("child_view", {}))
-        if reply["policy_version"] > old or (self.cache.get("policy",{}).get("policy",{}).get("expires_at",0) < self.now()+43200):
+        if reply["policy_version"] > old or (
+            self.cache.get("policy", {}).get("policy", {}).get("expires_at", 0) < self.now() + 43200
+        ):
             envelope = self.remote.call("/policy", token=access)
             policy = verify(envelope, c["hmac_key"])
-            if policy["version"] != reply["policy_version"] or not isinstance(policy["expires_at"], (int,float)):
+            if policy["version"] != reply["policy_version"] or not isinstance(
+                policy["expires_at"], (int, float)
+            ):
                 raise ValueError("Policy version or expiry is invalid")
             with self.cache.transaction():
                 self.cache.put("policy", envelope)
         for cmd in reply.get("commands", []):
-            verify_command(cmd,c["hmac_key"])
+            verify_command(cmd, c["hmac_key"])
             with self.network_lock:
                 self.apply_command(cmd)
-            self.remote.call("/commands/ack", {"ack":cmd["id"]}, access)
+            self.remote.call("/commands/ack", {"ack": cmd["id"]}, access)
         with self.network_lock:
-            generation = self.cache.get("generation",0)
-            if reply.get("generation",generation)!=generation:
+            generation = self.cache.get("generation", 0)
+            if reply.get("generation", generation) != generation:
                 raise ValueError("Waiting for erase command")
             with self.cache.transaction():
-                self.cache.prune(self.now()-90*86400)
+                self.cache.prune(self.now() - 90 * 86400)
             batch = self.cache.batch()
-        for kind in ("events","requests"):
-            items = [{"id":key,"data":body} for key,k,body in batch if k==kind]
+        for kind in ("events", "requests"):
+            items = [{"id": key, "data": body} for key, k, body in batch if k == kind]
             if not items:
                 continue
-            receipt = self.remote.call("/"+kind, {"items":items,"generation":generation}, access)
+            receipt = self.remote.call("/" + kind, {"items": items, "generation": generation}, access)
             accepted = set(receipt.get("accepted_ids", []))
             for item in items:
                 if item["id"] in accepted:
@@ -233,24 +310,29 @@ class Agent:
     def command_loop(self):
         from websockets.sync.client import connect
         from websockets.exceptions import WebSocketException
+
         while not self.stop.is_set():
             token = self.cache.get("access")
             if self.seen and token:
                 try:
-                    with connect("wss://"+self.remote.url.netloc+"/commands", ssl=self.remote.context,
-                                 proxy=None, open_timeout=4, close_timeout=1) as ws:
+                    with connect(
+                        "wss://" + self.remote.url.netloc + "/commands",
+                        ssl=self.remote.context,
+                        proxy=None,
+                        open_timeout=4,
+                        close_timeout=1,
+                    ) as ws:
                         self.remote.check_peer(ws.socket)
-                        ws.send(json.dumps({"access_token":token["value"]}))
+                        ws.send(json.dumps({"access_token": token["value"]}))
                         while not self.stop.is_set():
                             try:
                                 command = json.loads(ws.recv(timeout=1))
                             except TimeoutError:
                                 continue
-                            verify_command(command,self.config["hmac_key"])
+                            verify_command(command, self.config["hmac_key"])
                             with self.network_lock:
                                 self.apply_command(command)
-                            ws.send(json.dumps({"ack":command["id"]}))
+                            ws.send(json.dumps({"ack": command["id"]}))
                 except (OSError, WebSocketException, ValueError, KeyError, TypeError):
                     pass
             self.stop.wait(2)
-

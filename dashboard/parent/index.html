@@ -17,7 +17,14 @@
 <div class="heading"><div><h1>Gia đình của bạn</h1><p id="greeting"></p></div><form id="child-form" class="inline"><input name="name" aria-label="Tên trẻ" placeholder="Tên hoặc biệt danh" required maxlength="80"><button>Thêm trẻ</button></form></div>
 <nav id="children" aria-label="Chọn trẻ"></nav>
 <section id="details" hidden>
-<div class="heading"><h2 id="child-title"></h2><button id="pair">+ Ghép thiết bị</button></div><div id="pair-code" class="notice" hidden></div>
+<div class="heading">
+  <h2 id="child-title"></h2>
+  <div class="actions">
+    <button id="erase-child" class="danger" type="button">Xóa toàn bộ dữ liệu của trẻ</button>
+    <button id="pair" type="button">+ Ghép thiết bị</button>
+  </div>
+</div>
+<div id="pair-code" class="notice" hidden></div>
 <div class="stats"><div class="panel"><span>Thiết bị</span><strong id="device-count">0</strong></div><div class="panel"><span>Lần chặn hôm nay</span><strong id="blocked-count">0</strong></div><div class="panel"><span>Yêu cầu chờ xử lý</span><strong id="pending-count">0</strong></div></div>
 <div class="grid">
 <section class="panel"><h2>Thiết bị</h2><div id="devices"></div></section>
@@ -28,7 +35,7 @@
 <h3>Khung giờ được phép</h3><p>Mỗi ô tương ứng 30 phút. Ô xanh là được phép sử dụng.</p><div id="schedule" class="schedule"></div>
 <h3>Nhóm tên miền</h3><div id="categories" class="categories"></div>
 <div class="grid"><label>Tên miền chặn (mỗi dòng một tên)<textarea name="blocked_domains" rows="3"></textarea></label><label>Tên miền cho phép<textarea name="allowed_domains" rows="3"></textarea></label><label>Ứng dụng chặn (.exe)<textarea name="blocked_apps" rows="3"></textarea></label><label>Ứng dụng cho phép (.exe)<textarea name="allowed_apps" rows="3"></textarea></label></div>
-<div class="checks"><label><input name="safesearch" type="checkbox"> SafeSearch</label><label><input name="block_doh" type="checkbox"> Chặn DoH</label></div><label>Lý do thay đổi (trẻ được xem)<input name="reason" maxlength="250" required></label><button>Lưu quy tắc</button></form></section>
+<div class="checks"><label><input name="safesearch" type="checkbox"> SafeSearch</label><label><input name="block_doh" type="checkbox"> Chặn DoH</label></div><label>Lý do thay đổi (trẻ được xem)<input name="reason" maxlength="250" required></label><button id="save-policy">Lưu quy tắc</button></form></section>
 <section class="panel wide"><h2>Lịch sử thay đổi</h2><div id="audit"></div></section>
 </div></section>
 </div>
