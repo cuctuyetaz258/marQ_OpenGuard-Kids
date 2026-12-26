@@ -10,9 +10,9 @@
 \begin{itemize}
 \tightlist
 \item
-  \textbf{Môi trường thử nghiệm:} Windows 11, Python 3.14, mạng gia đình Viettel và mạng Wi-Fi trường; dữ liệu đo từ 30/11 đến 18/12/2026.
+  \textbf{Môi trường thử nghiệm:} Windows 11, Python 3.14, mạng gia đình Viettel và mạng Wi-Fi trường; dữ liệu đo từ 30/11 đến 26/12/2026. Các số đo ngày 26/12 lấy trên bản đã cài đặt hoàn chỉnh, tài khoản trẻ là Standard User.
 \item
-  \textbf{Tình trạng số liệu:} M1, M2, M3, M4.1--M4.3 (phần bộ lọc) và M5.1 đã đo thật. Các ô \cho{TV1} / \cho{TV3} cần Windows Service (TV1) và Server, Dashboard (TV3), sẽ điền khi ghép hệ thống.
+  \textbf{Tình trạng số liệu:} M1--M6 đều có số đo thật. Còn một việc \textbf{chưa thử}: Safe Mode / khởi động từ USB (M3).
 \item
   \textbf{Bằng chứng:} mọi tên tệp nhắc trong bài nằm ở thư mục \nolinkurl{tests/evidence/} của kho mã, trừ khi ghi đường dẫn khác.
 \end{itemize}
@@ -28,10 +28,14 @@ Hạng mục & Kết quả & Mục \\
 \bottomrule
 \endlastfoot
 Phương án lọc website & DNS proxy cục bộ tại \nolinkurl{127.0.0.1:53}: không giải mã HTTPS, chặn cả miền con, ép SafeSearch & M2 \\
-Kỹ thuật vượt rào (9 kỹ thuật) & \textbf{Chặn được} 5 · \textbf{Bị vượt} 1 (gõ thẳng IP) · \textbf{Chưa thử} 3 (cần Windows Service) & M3 \\
-Lỗi phát hiện qua thử nghiệm thật & 7 lỗi, đã sửa 6; lỗi còn lại cần Windows Service & M3.3 \\
+Kỹ thuật vượt rào (9 kỹ thuật) & \textbf{Chặn được} 6 · \textbf{Một phần} 1 (tắt tiến trình) · \textbf{Bị vượt} 1 (gõ thẳng IP) · \textbf{Chưa thử} 1 (Safe Mode/USB) & M3 \\
+Lỗi phát hiện qua thử nghiệm thật & 11 lỗi, đã sửa 10; còn lỗi DNS trở về nhà mạng khi ngắt VPN & M3.3 \\
 Độ chính xác bộ lọc & Chặn đúng 50/50, chặn nhầm 0/20 miền giáo dục, 224 mục phân loại & M4.1 \\
-Độ trễ DNS (p50) & Tăng thêm 2,4 ms; miền bị chặn được trả lời trong 1,4 ms & M4.2 \\
+Độ trễ DNS (p50) & Tăng thêm 2,4 ms (lần 1) và 4,1 ms (bản đã cài); miền bị chặn được trả lời trong 0,6--1,4 ms & M4.2 \\
 Tài nguyên bộ lọc & RAM khoảng 27 MB; CPU 0,18\% lúc rảnh, 5,07\% ở 194 truy vấn/giây & M4.3 \\
-Kiểm thử tự động & 45/45 test đạt trên Windows & M3.2.6 \\
+Tài nguyên toàn bộ agent & RAM khoảng 75 MB; CPU 0,70\% lúc rảnh, 6,52\% ở 553 truy vấn/giây & M4.3 \\
+Độ trễ đổi luật / lệnh khẩn (p95) & 11,94 giây (yêu cầu 60) / 2,54 giây (yêu cầu 5) & M4.4 \\
+Phục hồi sau sự cố & Service bị tắt: 6--7 giây; server ngừng: nối lại sau 6,3 giây; rút mạng giữa hai máy: nối lại sau 3,8--4,9 giây & M5.2 \\
+Lùi đồng hồ 3 giờ & Quota không tăng, server ghi nhận sự kiện & M6.2 \\
+Kiểm thử tự động & 164/164 test đạt trên Windows & \nolinkurl{tests/} \\
 \end{longtable}

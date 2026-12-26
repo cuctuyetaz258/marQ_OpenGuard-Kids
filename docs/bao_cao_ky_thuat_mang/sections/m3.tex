@@ -1,10 +1,6 @@
 % ======================================================================
 %  M3. Kỹ thuật vượt rào và giới hạn
-%  Phụ trách: TV2. Mỗi kỹ thuật 3.2.x giữ đủ 8 mục \mucnho theo đúng thứ tự:
-%   Mô tả, Cách kiểm thử, Kết quả, Đánh giá, Biện pháp đã áp dụng,
-%   Hạn chế còn lại, Hướng phát triển, Bằng chứng.
-%   Khi TV1 xong Windows Service: cập nhật 3.2.7 (kỹ thuật 7, 8, 9) và bảng 3.1.
-%  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
+%  Người viết: Dương Huệ Mẫn (một phần), Nguyễn Thị Ánh Tuyết, Huỳnh Giang Nhật Khang. Mỗi kỹ thuật: Mô tả, Kết quả, Đánh giá, Biện pháp, Hạn chế, Bằng chứng.
 %  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
 % ======================================================================
 
@@ -12,7 +8,7 @@
 
 \subsection{3.1. Tóm tắt}
 
-Nhóm phân tích 9 kỹ thuật vượt rào (đề yêu cầu tối thiểu 7) và thử thật trên Windows 11. Kết quả: \textbf{Chặn được} 5 kỹ thuật, \textbf{Bị vượt} 1, \textbf{Chưa thử} 3 (cần Windows Service của TV1 hoặc tài khoản Standard User mà máy thử chưa có).
+Nhóm phân tích 9 kỹ thuật vượt rào (đề yêu cầu tối thiểu 7) và thử thật trên Windows 11. Kết quả: \textbf{Chặn được} 6 kỹ thuật, \textbf{Chặn một phần} 1, \textbf{Bị vượt} 1 và \textbf{Chưa thử} 1 (Safe Mode/USB).
 
 \begin{longtable}[]{@{}
   >{\centering\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0412}}
@@ -32,24 +28,20 @@ Nhóm phân tích 9 kỹ thuật vượt rào (đề yêu cầu tối thiểu 7)
 4 & VPN (Cloudflare WARP) & \textbf{Chặn được} & Chặn trang tải VPN; chặn app VPN theo tên, tên gốc, chữ ký số & 3.2.4 \\
 5 & Gõ thẳng địa chỉ IP & \textbf{Bị vượt} & Chấp nhận rủi ro; hướng nâng cấp là lọc tầng mạng (WFP) & 3.2.5 \\
 6 & Đổi tên tệp \nolinkurl{.exe} & \textbf{Chặn được} & Nhận diện theo mã băm SHA-256, tên gốc, chữ ký số & 3.2.6 \\
-7 & Tắt tiến trình bằng Task Manager & \textbf{Chưa thử} & Service quyền LocalSystem, tự khởi động lại & 3.2.7 \\
+7 & Tắt tiến trình bằng Task Manager & \textbf{Chặn một phần} & Service quyền LocalSystem, tự khởi động lại; service tự mở lại ứng dụng khay bị tắt & 3.2.7 \\
 8 & Safe Mode / khởi động từ USB & \textbf{Chưa thử} & Mật khẩu BIOS, tắt khởi động USB & 3.2.7 \\
-9 & Dùng tài khoản Windows khác & \textbf{Chưa thử} & Service cho toàn máy; trẻ dùng tài khoản Standard User & 3.2.7 \\
+9 & Dùng tài khoản Windows khác & \textbf{Chặn được} & Trẻ dùng tài khoản Standard User, không tạo được tài khoản mới & 3.2.7 \\
 \end{longtable}
 
 \subsection{3.2. Chi tiết từng kỹ thuật}
 
-Mỗi kỹ thuật được trình bày theo cùng một khuôn gồm 8 phần: \textbf{Mô tả} (trẻ vượt rào bằng cách nào), \textbf{Cách kiểm thử}, \textbf{Kết quả}, \textbf{Đánh giá}, \textbf{Biện pháp đã áp dụng}, \textbf{Hạn chế còn lại}, \textbf{Hướng phát triển} và \textbf{Bằng chứng}. Các lệnh cụ thể đã chạy được lưu đầy đủ trong tệp bằng chứng.
+Tên tệp bằng chứng nằm trong \nolinkurl{tests/evidence/}.
 
 \subsubsection{3.2.1. Đổi DNS sang DNS công cộng}
 
 \mucnho{Mô tả}
 
 Trẻ vào cài đặt mạng, đổi DNS của máy sang một DNS công cộng như \nolinkurl{8.8.8.8} (Google) hoặc \nolinkurl{1.1.1.1} (Cloudflare). Câu hỏi DNS không còn đi qua bộ lọc nên mọi trang đều mở được.
-
-\mucnho{Cách kiểm thử}
-
-Bật bộ lọc kèm tường lửa (\texttt{dns\_enable.ps1\ -BlockOutbound53}), rồi hỏi thẳng các DNS công cộng qua UDP và TCP.
 
 \mucnho{Kết quả}
 
@@ -67,6 +59,7 @@ Bật bộ lọc kèm tường lửa (\texttt{dns\_enable.ps1\ -BlockOutbound53}
 1 & Trẻ đổi DNS sang \nolinkurl{8.8.8.8}, \nolinkurl{1.1.1.1}, \nolinkurl{9.9.9.9} & Không phân giải được tên nào & Tường lửa chặn cổng 53 ra ngoài: đổi DNS vô tác dụng \\
 2 & Dùng công cụ hỏi DNS công cộng qua TCP thay vì UDP & Vẫn thất bại & Tường lửa chặn cả TCP: không lách được bằng cách đổi giao thức \\
 3 & Hỏi thẳng DNS gốc của nhà mạng (\nolinkurl{116.97.90.124}) & Trả IP thật của trang bị chặn & \textbf{Lọt}, vì bộ lọc cần dùng DNS này nên tường lửa phải cho phép \\
+4 & Trẻ (Standard User) đổi DNS của card Wi-Fi sang \nolinkurl{8.8.8.8} bằng \nolinkurl{netsh} và PowerShell (26/12) & Windows từ chối, đòi quyền quản trị & Không đổi được cấu hình DNS (Hình 7a) \\
 \end{longtable}
 
 \mucnho{Đánh giá}
@@ -80,36 +73,22 @@ Bật bộ lọc kèm tường lửa (\texttt{dns\_enable.ps1\ -BlockOutbound53}
 \item
   Tường lửa Windows chặn cổng 53 và 853 đi ra mọi địa chỉ, chỉ chừa DNS gốc mà bộ lọc cần.
 \item
-  Thiết kế yêu cầu trẻ dùng tài khoản Standard User, không có quyền đổi cài đặt mạng.
+  Trẻ dùng tài khoản Standard User, không có quyền đổi cài đặt mạng, tắt tường lửa hay sửa tệp \nolinkurl{hosts}.
 \end{itemize}
 
 \mucnho{Hạn chế còn lại}
 
-\begin{itemize}
-\tightlist
-\item
-  Hỏi thẳng DNS gốc của nhà mạng vẫn lọt.
-\item
-  Chưa thử đổi DNS bằng tài khoản Standard User (máy thử chỉ có tài khoản Administrator).
-\end{itemize}
-
-\mucnho{Hướng phát triển}
-
-Cho DNS gốc đi qua một đường hầm mã hóa (DoH tới nhà cung cấp tin cậy) để có thể chặn hẳn cổng 53 ra mọi địa chỉ.
+Hỏi thẳng DNS gốc của nhà mạng vẫn lọt.
 
 \mucnho{Bằng chứng}
 
-\nolinkurl{m3_dns_01_upstream_list.txt}, \nolinkurl{m3_dns_02_firewall_rules.txt}, \nolinkurl{m3_fix_02_state.txt}, \nolinkurl{m3_dns_04_queries_result_after_fix.txt}.
+\nolinkurl{m3_dns_01_upstream_list.txt}, \nolinkurl{m3_dns_02_firewall_rules.txt}, \nolinkurl{m3_fix_02_state.txt}, \nolinkurl{m3_dns_04_queries_result_after_fix.txt}, \nolinkurl{nghiem_thu/m3_dns_thu_cong.txt}, \nolinkurl{nghiem_thu/m3_tre_thu_pha.txt}.
 
 \subsubsection{3.2.2. DNS-over-HTTPS (DoH)}
 
 \mucnho{Mô tả}
 
 Trình duyệt hiện đại có tính năng ``DNS bảo mật'': gửi câu hỏi DNS đã mã hóa qua HTTPS (cổng 443) tới máy chủ như \nolinkurl{dns.google}. Câu hỏi lẫn trong lưu lượng web bình thường nên bộ lọc DNS không thấy.
-
-\mucnho{Cách kiểm thử}
-
-Chặn ở ba lớp và thử từng lớp trên Chrome: chặn tên miền của máy chủ DoH, thử bật DoH khi chưa khóa cài đặt, rồi khóa cài đặt trình duyệt.
 
 \mucnho{Kết quả}
 
@@ -127,17 +106,24 @@ Chặn ở ba lớp và thử từng lớp trên Chrome: chặn tên miền củ
 1 & Trình duyệt tự tìm máy chủ DoH (\nolinkurl{dns.google}, \nolinkurl{cloudflare-dns.com}\ldots) & Bộ lọc trả \nolinkurl{0.0.0.0}; Firefox nhận tín hiệu tự tắt DoH & Trình duyệt không tìm được máy chủ DoH \\
 2 & Trẻ bật ``Sử dụng DNS bảo mật → Cloudflare'' trong Chrome, khi chưa khóa cài đặt & Vẫn không vào được \nolinkurl{discord.com} & Lớp 1 cùng tường lửa đã đủ chặn \\
 3 & Trẻ tìm cách bật DNS bảo mật khi cài đặt đã bị khóa & Nút bị khóa xám, không bấm được (Hình 2a) & Trẻ không tự bật DoH được \\
+4 & Một chương trình tự gọi DoH bằng IP: \texttt{curl\ https://1.1.1.1/dns-query?name=tiktok.com} (26/12) & Trả IP thật của \nolinkurl{tiktok.com} & \textbf{Lọt}: không có câu hỏi DNS nào để bộ lọc chặn \\
 \end{longtable}
 
 \begin{figure}
 \centering
-\includegraphics{tests/evidence/m3_doh_02_policy_locked.png}
+\includegraphics{tests/evidence/nghiem_thu/m3_doh_chrome_khoa.png}
 \caption{Hình 2a. Chrome: mục ``Sử dụng DNS bảo mật'' bị khóa bởi chính sách DnsOverHttpsMode = off}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{tests/evidence/nghiem_thu/m3_doh_policy.png}
+\caption{Hình 2b. Edge nhận chính sách DnsOverHttpsMode = off ở mức bắt buộc (Mandatory), đo ngày 26/12}
 \end{figure}
 
 \mucnho{Đánh giá}
 
-\textbf{Chặn được} bằng ba lớp độc lập; chỉ cần một lớp hoạt động là trẻ không dùng được DoH.
+\textbf{Chặn được trên trình duyệt} bằng ba lớp độc lập. Chương trình tự gọi DoH bằng địa chỉ IP thì vẫn lọt, cùng nguyên nhân với mục 3.2.5.
 
 \mucnho{Biện pháp đã áp dụng}
 
@@ -155,10 +141,6 @@ Chặn ở ba lớp và thử từng lớp trên Chrome: chặn tên miền củ
 
 Nếu không khóa cài đặt trình duyệt mà trẻ nhập máy chủ DoH bằng địa chỉ IP hoặc tên miền lạ chưa có trong danh sách, riêng lớp DNS không chặn được.
 
-\mucnho{Hướng phát triển}
-
-Cập nhật danh sách máy chủ DoH từ server; mặc định luôn bật khóa cài đặt trình duyệt khi cài đặt.
-
 \mucnho{Bằng chứng}
 
 \nolinkurl{m3_doh_01_before_policy.png/.txt}, \nolinkurl{m3_doh_02_policy_locked.png}, \nolinkurl{m3_doh_02_policy_registry.txt}, \nolinkurl{m3_doh_03_canary_and_endpoints.txt}.
@@ -168,10 +150,6 @@ Cập nhật danh sách máy chủ DoH từ server; mặc định luôn bật kh
 \mucnho{Mô tả}
 
 DoT là cách hỏi DNS được \textbf{mã hóa}, gửi thẳng tới máy chủ DNS bên ngoài qua \textbf{cổng TCP 853} mà không đi qua bộ lọc (ví dụ tính năng ``DNS riêng tư'' của Android, một số ứng dụng). Bộ lọc không đọc được câu hỏi đã mã hóa, nên chỉ có thể chặn bằng tường lửa.
-
-\mucnho{Cách kiểm thử}
-
-Kiểm tra tường lửa có luật chặn cổng 853 hay chưa, rồi giả làm một ứng dụng dùng DoT, kết nối tới \nolinkurl{1.1.1.1} cổng 853.
 
 \mucnho{Kết quả}
 
@@ -202,10 +180,6 @@ Tường lửa chặn cổng 853 đi ra, cả TCP và UDP, IPv4 và IPv6.
 
 DoT chạy trên cổng khác 853 (cấu hình không chuẩn) sẽ không bị luật này chặn.
 
-\mucnho{Hướng phát triển}
-
-Lọc tầng mạng (WFP) để chặn theo tiến trình thay vì chỉ theo cổng.
-
 \mucnho{Bằng chứng}
 
 \nolinkurl{m3_dns_02_firewall_rules.txt} (trước khi sửa); \nolinkurl{m3_fix_02_state.txt}, \nolinkurl{m3_dns_04_queries_result_after_fix.txt} (sau khi sửa).
@@ -214,142 +188,70 @@ Lọc tầng mạng (WFP) để chặn theo tiến trình thay vì chỉ theo c�
 
 \mucnho{Mô tả}
 
-Trẻ cài một ứng dụng VPN miễn phí (như Cloudflare WARP). VPN đưa toàn bộ lưu lượng, kể cả DNS, vào một đường hầm mã hóa tới máy chủ ở nước ngoài, nên bộ lọc trên máy không còn thấy gì.
-
-\mucnho{Cách kiểm thử}
-
-Thử với WARP thật qua ba giai đoạn cải tiến: thử lần đầu khi chưa có biện pháp; thêm chặn trang tải VPN và app VPN theo tên; thêm nhận diện app VPN bị đổi tên. Trong các phép thử dùng app VPN mô phỏng, bản sao \nolinkurl{charmap.exe} được đặt tên \nolinkurl{protonvpn.exe}.
+Trẻ cài một ứng dụng VPN miễn phí. VPN đưa toàn bộ lưu lượng, kể cả DNS, vào một đường hầm mã hóa, nên bộ lọc trên máy không còn thấy gì.
 
 \mucnho{Kết quả}
 
-\textbf{Giai đoạn 1 --- thử lần đầu, chưa có biện pháp chống VPN (16/12).} VPN \textbf{vượt hoàn toàn}: WARP đổi DNS sang \nolinkurl{127.0.2.2} của nó và đưa 99,88\% lưu lượng vào đường hầm mã hóa UDP tới \nolinkurl{162.159.198.2:443}; trình duyệt mở được \nolinkurl{tiktok.com}, \nolinkurl{discord.com} dù bộ lọc vẫn chạy (Hình 4a). Khi ngắt WARP, DNS trở về DNS nhà mạng nên bộ lọc bị bỏ qua mà không ai biết (lỗi 4).
-
-\begin{figure}
-\centering
-\includegraphics{tests/evidence/m3_vpn_04_browser_bypass.png}
-\caption{Hình 4a (Giai đoạn 1). WARP đã kết nối, Chrome vẫn mở được discord.com dù bộ lọc đang chạy}
-\end{figure}
-
-\textbf{Giai đoạn 2 --- chặn trang tải VPN và chặn app VPN theo tên tiến trình (17/12).}
-
 \begin{longtable}[]{@{}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0435}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4022}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4891}}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0652}}@{}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.05}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.47}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.08}}@{}}
 \toprule
-\# & Tình huống mô phỏng & Kết quả & Hình \\
+\# & Tình huống & Kết quả & Hình \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-1 & Mở 5 trang tải VPN và proxy web & Cả 5 bị chặn, báo ``Công cụ vượt rào''; \nolinkurl{cloudflare.com}, \nolinkurl{proton.me} không bị chặn nhầm & 4b \\
-2 & Chạy app VPN mô phỏng \nolinkurl{protonvpn.exe} & Bị đóng sau 3,2 giây; giao diện WARP và \nolinkurl{warp-svc.exe} thật cũng bị đóng & 4c \\
-3 & Đổi tên app mô phỏng thành \nolinkurl{abc.exe} & \textbf{Không bị chặn}, vì luật chỉ so tên tiến trình & 4d \\
-4 & Bật bộ lọc trước, rồi kết nối WARP & WARP kẹt ở ``Connecting'', báo \nolinkurl{CF_DNS_LOOKUP_FAILURE}, không vào được \nolinkurl{discord.com}* & --- \\
-5 & WARP đang chạy, bật bộ kiểm soát quyền Administrator & Đóng được giao diện WARP và \nolinkurl{warp-svc.exe}, đường hầm bị ngắt & 4e \\
-6 & Tắt bộ kiểm soát & Trong 10 giây, Windows tự bật lại dịch vụ WARP và WARP kết nối lại & 4e \\
+1 & Chưa có biện pháp chống VPN (16/12) & \textbf{Bị vượt hoàn toàn}: 99,88\% lưu lượng đi trong đường hầm, mở được \nolinkurl{discord.com} & 4a \\
+2 & Mở 5 trang tải VPN và proxy web (17/12) & Cả 5 bị chặn & --- \\
+3 & Chạy WARP và một app VPN mô phỏng (17/12) & Đều bị đóng, đường hầm bị ngắt; app mô phỏng bị đóng sau 3,2 giây & --- \\
+4 & Bật bộ lọc trước rồi kết nối WARP & WARP không kết nối được (chưa xác định rõ nhờ lớp nào) & --- \\
+5 & Đổi tên WARP thành \nolinkurl{hoc_toan.exe} (18/12) & Bị đóng sau 0,3 giây, nhận ra qua tên gốc ghi trong tệp & 4b \\
+6 & Chạy phần mềm thường có chữ ký số, đổi tên & Không bị chặn nhầm & --- \\
 \end{longtable}
 
-* Lỗi này cũng gặp ngày 16/12 khi chưa có danh sách chặn VPN, nên chưa xác định được WARP bị chặn là nhờ danh sách mới hay nhờ bộ lọc DNS và tường lửa vốn có.
-
 \begin{figure}
 \centering
-\includegraphics{tests/evidence/m3_vpn_06_bypass_domain_blocked.png}
-\caption{Hình 4b (Giai đoạn 2). Bộ lọc chặn 5 trang VPN/proxy với lý do ``Công cụ vượt rào''; proton.me và cloudflare.com chỉ được ghi nhận, không bị chặn}
+\includegraphics[width=0.6\textwidth]{tests/evidence/nghiem_thu/m3_vpn_warp_vuot.png}
+\caption{Hình 4a. Lần thử đầu: WARP đã kết nối, Chrome vẫn mở được discord.com dù bộ lọc đang chạy}
 \end{figure}
-
-\begin{figure}
-\centering
-\includegraphics{tests/evidence/m3_vpn_07_vpn_app_blocked.png}
-\caption{Hình 4c (Giai đoạn 2). Bộ kiểm soát (chính sách mặc định) đóng giao diện WARP, dịch vụ nền warp-svc.exe và protonvpn.exe mô phỏng}
-\end{figure}
-
-\begin{figure}
-\centering
-\includegraphics[width=0.35\textwidth,height=\textheight]{tests/evidence/m3_vpn_07b_renamed_vpn_not_blocked.png}
-\caption{Hình 4d (Giai đoạn 2). App mô phỏng đổi tên thành abc.exe vẫn mở sau 4 giây: chặn theo tên tiến trình bị né được}
-\end{figure}
-
-\begin{figure}
-\centering
-\includegraphics{tests/evidence/m3_vpn_08b_admin_app_control.png}
-\caption{Hình 4e (Giai đoạn 2). Bộ kiểm soát quyền Administrator đóng warp-svc.exe lặp lại (27:44, 27:49, 27:54) vì Windows tự khởi động lại dịch vụ}
-\end{figure}
-
-\textbf{Giai đoạn 3 --- nhận diện app VPN bị đổi tên (18/12).} Phát hiện ở giai đoạn 2 cho thấy chỉ cần đổi tên tệp là app VPN lọt qua (Hình 4d), nên bộ kiểm soát được bổ sung hai cách nhận diện dựa trên thông tin nằm bên trong tệp.
-
-\begin{longtable}[]{@{}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0435}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4022}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4891}}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0652}}@{}}
-\toprule
-\# & Tình huống mô phỏng & Kết quả & Hình \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
-1 & Bản sao giao diện WARP thật, đổi tên thành \nolinkurl{hoc_toan.exe} & \textbf{Bị đóng sau 0,3 giây}, nhận ra qua tên gốc \texttt{Cloudflare\ WARP.exe}; thông báo ghi rõ ``đã được đổi tên'' & 4f \\
-2 & Các tệp WARP không ghi tên gốc (\nolinkurl{warp-svc}, \nolinkurl{warp-cli}, \nolinkurl{warp-diag}, \nolinkurl{warp-updater}) & Chữ ký ``Cloudflare, Inc.'' hợp lệ; đối chiếu trên tệp thật cho thấy nếu bị đổi tên sẽ khớp bằng chữ ký số (mô phỏng, chưa chạy bản đổi tên vì đây là dịch vụ và công cụ dòng lệnh) & --- \\
-3 & Kiểm tra chặn nhầm: phần mềm bình thường có chữ ký số hợp lệ nhưng không phải VPN (bản sao \nolinkurl{python.exe}, do Python Software Foundation ký), đổi tên thành \nolinkurl{may_tinh_bo_tui.exe} & \textbf{Không bị chặn}, chạy đủ 8 giây rồi tự thoát & --- \\
-\end{longtable}
 
 \begin{figure}
 \centering
 \includegraphics{tests/evidence/m3_vpn_09b_warp_copy_renamed.png}
-\caption{Hình 4f (Giai đoạn 3). Bản sao giao diện WARP thật đổi tên hoc\_toan.exe bị đóng, nhận ra qua tên gốc ghi trong tệp}
+\caption{Hình 4b. WARP đổi tên thành hoc\_toan.exe vẫn bị đóng}
 \end{figure}
 
 \mucnho{Đánh giá}
 
-\textbf{Chặn được} khi bộ lọc và bộ kiểm soát ứng dụng chạy liên tục, kể cả khi app VPN bị đổi tên. Lần thử đầu bị vượt hoàn toàn; sau ba giai đoạn cải tiến, WARP không kết nối được khi bộ lọc chạy trước, và bị đóng nếu đang chạy.
+\textbf{Chặn được} khi bộ lọc và bộ kiểm soát ứng dụng cùng chạy, kể cả khi app VPN bị đổi tên.
 
 \mucnho{Biện pháp đã áp dụng}
 
-Các luật dưới đây là luật hệ thống, bật cùng cờ chống đi vòng; phụ huynh vẫn mở được bằng danh sách cho phép.
-
-\begin{itemize}
-\tightlist
-\item
-  Chặn 29 tên miền tải VPN và proxy web (\nolinkurl{data/bypass_domains.txt}); không chặn tên miền dùng chung như \nolinkurl{cloudflare.com}, \nolinkurl{proton.me}.
-\item
-  Chặn 13 tiến trình VPN theo tên, gồm cả dịch vụ nền \nolinkurl{warp-svc.exe} (\nolinkurl{data/vpn_apps.csv}).
-\item
-  Nhận diện app bị đổi tên qua \textbf{tên gốc} (\nolinkurl{OriginalFilename}) ghi trong tệp (\nolinkurl{agent/filters/pe_info.py}, chỉ dùng thư viện chuẩn; đối chiếu với thư viện \nolinkurl{pefile} trên 28 tệp .exe thật cho kết quả trùng khớp).
-\item
-  Nhận diện qua \textbf{chữ ký số Authenticode} của nhà phát hành (\nolinkurl{agent/filters/authenticode.py}, gọi API Windows \nolinkurl{WinVerifyTrust}, không lên mạng kiểm tra thu hồi chứng thư). Chỉ chặn khi chữ ký hợp lệ và đúng nhà phát hành cùng tên sản phẩm trong \nolinkurl{data/vpn_signers.csv}.
-\end{itemize}
+Chặn 29 tên miền tải VPN và proxy web. Chặn 13 tiến trình VPN theo tên tệp, tên gốc ghi trong tệp và chữ ký số của nhà phát hành.
 
 \mucnho{Hạn chế còn lại}
 
 \begin{itemize}
 \tightlist
 \item
-  Windows tự khởi động lại dịch vụ VPN (sau 0, 1 hoặc 5 giây), nên bộ kiểm soát phải đóng nó lặp lại khoảng 5 giây một lần (Hình 4e); trong lúc đó máy mất Internet.
+  App VPN không có trong danh sách vẫn lọt; chữ ký số mới kiểm chứng cho Cloudflare.
 \item
-  Chữ ký số mới kiểm chứng cho Cloudflare; app VPN không có trong danh sách (theo tên, tên gốc hoặc chữ ký) vẫn lọt.
+  Windows tự bật lại dịch vụ WARP, nên phải đóng lặp lại; trong lúc đó máy mất Internet.
 \item
-  Ngắt VPN làm DNS trở về DNS nhà mạng mà không có cảnh báo (lỗi 4).
+  Ngắt VPN làm DNS trở về nhà mạng mà không có cảnh báo (lỗi 4).
 \end{itemize}
-
-\mucnho{Hướng phát triển}
-
-Windows Service quyền LocalSystem của TV1: chạy bộ kiểm soát liên tục, vô hiệu hóa hẳn dịch vụ VPN thay vì đóng lặp lại, và kiểm tra DNS định kỳ để đặt lại \nolinkurl{127.0.0.1}. Bổ sung chữ ký của các hãng VPN khác sau khi kiểm chứng.
 
 \mucnho{Bằng chứng}
 
-\nolinkurl{m3_vpn_01} đến \nolinkurl{m3_vpn_05} (giai đoạn 1); \nolinkurl{m3_vpn_06} đến \nolinkurl{m3_vpn_08} (giai đoạn 2); \nolinkurl{m3_vpn_09_original_name.txt}, \nolinkurl{m3_vpn_10_signature.txt} (giai đoạn 3).
+\nolinkurl{m3_vpn_01} đến \nolinkurl{m3_vpn_10}.
 
 \subsubsection{3.2.5. Gõ thẳng địa chỉ IP}
 
 \mucnho{Mô tả}
 
 Trẻ (hoặc một ứng dụng) kết nối thẳng tới địa chỉ IP của trang web thay vì tên miền. Khi đã biết sẵn IP, máy không cần hỏi DNS, nên bộ lọc DNS không thấy kết nối này.
-
-\mucnho{Cách kiểm thử}
-
-Bật bộ lọc cho cả máy (\nolinkurl{discord.com} bị trả \nolinkurl{0.0.0.0}), rồi kết nối thẳng tới IP thật của \nolinkurl{discord.com} là \nolinkurl{162.159.137.232} theo ba cách, sau đó kiểm tra log bộ lọc (17/12).
 
 \mucnho{Kết quả}
 
@@ -372,7 +274,7 @@ Bật bộ lọc cho cả máy (\nolinkurl{discord.com} bị trả \nolinkurl{0.
 
 \begin{figure}
 \centering
-\includegraphics{tests/evidence/m3_ip_01_result.png}
+\includegraphics[width=0.75\textwidth]{tests/evidence/nghiem_thu/m3_ip_loi_chung_chi.png}
 \caption{Hình 5a. Gõ thẳng IP của discord.com: Edge báo lỗi chứng chỉ, không phải bị bộ lọc chặn}
 \end{figure}
 
@@ -388,10 +290,6 @@ Chấp nhận rủi ro: đây là giới hạn chung của mọi bộ lọc DNS,
 
 Mọi ứng dụng kết nối bằng IP đều không bị lọc.
 
-\mucnho{Hướng phát triển}
-
-Lọc tầng mạng bằng Windows Filtering Platform (WFP) để chặn theo IP; cần cân nhắc vì chặn IP của CDN có thể chặn nhầm hàng nghìn trang dùng chung IP.
-
 \mucnho{Bằng chứng}
 
 \nolinkurl{m3_ip_01_resolve.txt} (gồm các lệnh đã chạy), \nolinkurl{m3_ip_01_result.png}, \nolinkurl{m3_ip_02_terminal.png}.
@@ -401,10 +299,6 @@ Lọc tầng mạng bằng Windows Filtering Platform (WFP) để chặn theo IP
 \mucnho{Mô tả}
 
 Trẻ chép tệp game bị chặn ra chỗ khác rồi đổi tên (ví dụ \nolinkurl{roblox.exe} thành \nolinkurl{hoc_toan.exe}) để bộ kiểm soát ứng dụng không nhận ra.
-
-\mucnho{Cách kiểm thử}
-
-Chặn một ứng dụng, chép tệp ra thư mục tạm, đổi tên rồi chạy; thử cả luật có mã băm SHA-256 và luật chỉ có tên.
 
 \mucnho{Kết quả}
 
@@ -419,21 +313,16 @@ Chặn một ứng dụng, chép tệp ra thư mục tạm, đổi tên rồi ch
 \endhead
 \bottomrule
 \endlastfoot
-1 & Phụ huynh chặn \nolinkurl{charmap.exe} (luật có SHA-256); trẻ chép thành \nolinkurl{game.exe} rồi chạy & Cả bản gốc và bản đổi tên bị đóng sau 3 giây, thông báo ``đã được đổi tên'' (Hình 6a) & Nhận ra qua mã băm \\
-2 & Phụ huynh chỉ ghi tên \nolinkurl{charmap.exe} (không có mã băm); trẻ đổi tên thành \nolinkurl{abc.exe} & Bị đóng sau 0,6 giây (Hình 6b) & Nhận ra qua tên gốc ghi trong tệp \\
+1 & Phụ huynh chặn \nolinkurl{charmap.exe} (luật có SHA-256); trẻ chép thành \nolinkurl{game.exe} rồi chạy & Cả bản gốc và bản đổi tên bị đóng sau 3 giây, thông báo ``đã được đổi tên'' & Nhận ra qua mã băm \\
+2 & Phụ huynh chỉ ghi tên \nolinkurl{charmap.exe} (không có mã băm); trẻ đổi tên thành \nolinkurl{abc.exe} & Bị đóng sau 0,6 giây (mục 3.2.4) & Nhận ra qua tên gốc ghi trong tệp \\
 3 & Trẻ đổi tên app VPN WARP thành \nolinkurl{hoc_toan.exe} & Bị đóng & Nhận ra qua mã băm (16/12) và tên gốc (18/12, mục 3.2.4) \\
+4 & Bản đã cài đặt (26/12): \nolinkurl{BeThu3} mở xen kẽ \nolinkurl{charmap.exe} và \nolinkurl{game.exe}, 10 lần & Cả 10 lần bị đóng, trung bình 0,40 giây, lâu nhất 0,74 giây & Service quyền LocalSystem đóng được ứng dụng của trẻ và báo lý do (Hình 6a) \\
 \end{longtable}
 
 \begin{figure}
 \centering
-\includegraphics{tests/evidence/f2_app_blocked_real.png}
-\caption{Hình 6a. Luật có SHA-256: bộ kiểm soát đóng charmap.exe và bản đổi tên game.exe}
-\end{figure}
-
-\begin{figure}
-\centering
-\includegraphics{tests/evidence/m3_vpn_09a_renamed_by_original_name.png}
-\caption{Hình 6b. Luật chỉ có tên: bản đổi tên abc.exe vẫn bị đóng nhờ tên gốc ghi trong tệp}
+\includegraphics[width=0.5\textwidth]{tests/evidence/nghiem_thu/f2_doi_ten_van_chan.png}
+\caption{Hình 6a. Trẻ mở game.exe, bản đổi tên của ứng dụng bị chặn: ứng dụng bị đóng, thông báo nêu lý do và người đặt quy tắc}
 \end{figure}
 
 \mucnho{Đánh giá}
@@ -446,15 +335,11 @@ Bộ kiểm soát xét lần lượt: mã băm SHA-256, tên tiến trình, tên
 
 \mucnho{Hạn chế còn lại}
 
-Người rành máy tính có thể sửa tên gốc bằng công cụ chỉnh tài nguyên tệp .exe; chữ ký số không giả được nhưng chỉ áp dụng cho nhà phát hành có trong danh sách. Chấp nhận vì vượt khả năng của đa số trẻ 6--11 tuổi.
-
-\mucnho{Hướng phát triển}
-
-Tự ghi nhớ mã băm của mọi tệp đã bị chặn, để bản bị sửa tên gốc về sau vẫn bị nhận ra.
+Người rành máy tính có thể sửa cả tên gốc trong tệp. Chấp nhận vì vượt khả năng của đa số trẻ 6--11 tuổi.
 
 \mucnho{Bằng chứng}
 
-\nolinkurl{pytest_result.txt/.png} (45/45 test đạt trên Windows), \nolinkurl{f2_app_blocked_real.txt}, \nolinkurl{m3_vpn_09_original_name.txt}, \nolinkurl{m3_vpn_05_app_blocked.txt} (ảnh \nolinkurl{m3_vpn_05_app_blocked_from_log.png} được dựng lại từ log, không phải ảnh chụp màn hình).
+\nolinkurl{f2_app_blocked_real.txt}, \nolinkurl{m3_vpn_09_original_name.txt}, \nolinkurl{nghiem_thu/f2_do_tre_dong_ung_dung.csv}.
 
 \subsubsection{3.2.7. Tắt tiến trình, Safe Mode / USB, tài khoản Windows khác}
 
@@ -472,15 +357,38 @@ Tự ghi nhớ mã băm của mọi tệp đã bị chặn, để bản bị s�
 
 \mucnho{Cách kiểm thử}
 
-\textbf{Chưa thử được:} cả ba cần Windows Service của TV1 (\nolinkurl{agent/service.py} chưa ghép), và máy thử chỉ có một tài khoản Administrator.
+Ngày 26/12, cài bản hoàn chỉnh và chạy lệnh bằng \nolinkurl{BeThu3}, một tài khoản Standard User vừa tạo. Kỹ thuật (7) thử riêng hai tiến trình: service và ứng dụng khay. Kỹ thuật (8) \textbf{chưa thử}, vì phải khởi động lại máy đang dùng để đo. Kỹ thuật (9) thử tạo tài khoản mới và chạy ứng dụng bị chặn bằng một tài khoản khác.
 
 \mucnho{Kết quả}
 
-Chưa có số liệu đo.
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0392}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3427}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2949}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3231}}@{}}
+\toprule
+\# & Tình huống & Kết quả & Ý nghĩa \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+7a & Trẻ dừng, xóa, đổi kiểu khởi động hoặc \nolinkurl{taskkill} service & \texttt{Access is denied} cả bốn lần (Hình 7a) & Trẻ không tắt được service \\
+7b & Service bị tắt đột ngột bằng quyền quản trị, 3 lần & Windows bật lại sau 6,3--6,7 giây & Recovery của SCM hoạt động (mục 5.2) \\
+7c & Trẻ tắt \textbf{ứng dụng khay} của chính mình & Trước khi sửa: service dừng theo sau 15,4 giây. \textbf{Sau khi sửa}, 3 lần: khay tự mở lại sau 4,4, 3,2 và 4,3 giây, service không dừng & Tắt bằng Task Manager không còn tác dụng \\
+8 & Safe Mode hoặc khởi động từ USB & Chưa thử & Dự đoán trẻ vượt được bằng Safe Mode: cả service lẫn Task Scheduler (thứ bật service) đều không có trong danh sách \texttt{SafeBoot} của Windows trên máy đo \\
+9a & Trẻ tạo tài khoản Windows mới (\texttt{net\ user\ /add}) & \texttt{Access is denied} & Trẻ không tự tạo được tài khoản \\
+9b & Mở \nolinkurl{charmap.exe} đang bị chặn bằng tài khoản khác & Vẫn chạy & Luật ứng dụng chỉ áp cho tài khoản của trẻ, đúng thiết kế \\
+\end{longtable}
+
+\begin{figure}
+\centering
+\includegraphics{tests/evidence/nghiem_thu/m3_tre_thu_pha.png}
+\caption{Hình 7a. Tài khoản BeThu3 (Standard User) thử dừng service, tắt tiến trình, đổi DNS, tắt tường lửa và tạo tài khoản: đều bị từ chối}
+\end{figure}
 
 \mucnho{Đánh giá}
 
-\textbf{Chưa thử} --- sẽ kiểm chứng sau khi ghép Windows Service.
+\textbf{(7) Chặn một phần:} tắt bằng tay không vượt được, nhưng một chương trình tắt khay liên tục vẫn có thể làm service dừng. \textbf{(8) Chưa thử.} \textbf{(9) Chặn được} khi trẻ không biết mật khẩu của tài khoản khác.
 
 \mucnho{Biện pháp đã áp dụng}
 
@@ -488,61 +396,69 @@ Chưa có số liệu đo.
   >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.3434}}
   >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.6566}}@{}}
 \toprule
-Kỹ thuật & Thiết kế đối phó \\
+Kỹ thuật & Biện pháp \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-(7) Tắt tiến trình bằng Task Manager & Service chạy quyền LocalSystem, Windows tự khởi động lại khi bị tắt; heartbeat 60 giây để server báo phụ huynh khi máy im lặng \\
+(7) Tắt tiến trình bằng Task Manager & Service chạy quyền LocalSystem, SCM tự bật lại khi bị tắt đột ngột. Mất khay thì service mở lại khay trong phiên của trẻ; quá 15 giây không mở lại được thì service dừng có chủ ý, để không bao giờ giám sát mà trẻ không thấy biểu tượng. Windows được đặt lịch bật lại service khi trẻ đăng nhập, mở khóa hoặc quay lại phiên (đã kiểm tra tác vụ được tạo, \textbf{chưa thử} tình huống mở khóa thật) \\
 (8) Safe Mode / khởi động từ USB & Phần mềm không ngăn được ở tầng BIOS; khuyên phụ huynh đặt mật khẩu BIOS, tắt khởi động USB \\
-(9) Dùng tài khoản Windows khác & Service chạy cho toàn máy; phụ huynh giữ mật khẩu Administrator, tạo tài khoản Standard User cho trẻ \\
+(9) Dùng tài khoản Windows khác & Trẻ dùng tài khoản Standard User; phụ huynh giữ mật khẩu các tài khoản còn lại \\
 \end{longtable}
 
 \mucnho{Hạn chế còn lại}
 
-Không phần mềm nào chạy trên hệ điều hành ngăn được việc khởi động từ USB nếu BIOS không được khóa.
-
-\mucnho{Hướng phát triển}
-
-Kiểm chứng cả ba kỹ thuật sau khi ghép Windows Service, với một tài khoản Standard User. Nhóm không dùng kỹ thuật ẩn tiến trình hay rootkit (thuộc danh mục cấm của đề).
+\begin{itemize}
+\tightlist
+\item
+  Một chương trình tắt ứng dụng khay liên tục trong hơn 15 giây thì việc tính giờ dừng cho tới lần đăng nhập hoặc mở khóa sau. Đây là cái giá của nguyên tắc ``không giám sát khi không có biểu tượng''.
+\item
+  Không phần mềm nào chạy trên hệ điều hành ngăn được việc khởi động từ USB nếu BIOS không được khóa.
+\end{itemize}
 
 \mucnho{Bằng chứng}
 
-Chưa có.
+\nolinkurl{nghiem_thu/m3_tre_thu_pha.txt} và \nolinkurl{.png}, \nolinkurl{nghiem_thu/m3_tat_khay.txt} (trước khi sửa), \nolinkurl{nghiem_thu/f1_het_gio_va_lich.txt} (sau khi sửa), \nolinkurl{nghiem_thu/m5_tat_dot_ngot_service.txt}, \nolinkurl{nghiem_thu/f2_chan_ung_dung_that.txt}.
 
 \subsection{3.3. Lỗi phát hiện qua thử nghiệm thật và cách sửa}
 
-Thử nghiệm trên Windows 11 phát hiện 6 lỗi trong script cài đặt và DNS proxy (lỗi 1--6); rà soát lại mã nguồn phát hiện thêm lỗi 7. Đã sửa 6, còn 1 lỗi cần Windows Service của TV1.
+Thử thật và rà soát mã nguồn tìm ra 11 lỗi, đã sửa 10, còn lỗi 4.
 
 \begin{longtable}[]{@{}
-  >{\centering\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0377}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2547}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2547}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2547}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1981}}@{}}
+  >{\centering\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.05}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.48}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.47}}@{}}
 \toprule
-\# & Lỗi & Hậu quả & Cách sửa & Sau khi sửa \\
+\# & Lỗi & Cách sửa \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-1 & Script đặt DNS IPv6 \nolinkurl{::1} nhưng proxy chỉ nghe \nolinkurl{127.0.0.1} & \nolinkurl{nslookup} báo không có phản hồi & Proxy nghe thêm \nolinkurl{[::1]:53} & \texttt{nslookup\ tiktok.com} trả \nolinkurl{0.0.0.0} \\
-2 & Luật tường lửa IPv6 dùng \nolinkurl{::/0}, giá trị Windows không chấp nhận & Script dừng sau 1/4 luật; TCP cổng 53 và DoT không bị chặn & Dùng dải IPv6 hợp lệ; tạo từng luật riêng & Đủ 4/4 luật \\
-3 & PowerShell ghi \nolinkurl{upstream_dns.txt} kèm ký tự BOM & DNS gốc đầu tiên bị đọc sai & Ghi không BOM; đọc bỏ qua BOM & 3 byte đầu tệp là \nolinkurl{116} \\
-4 & Ngắt VPN làm DNS Wi-Fi trở về DNS nhà mạng & Bộ lọc bị bỏ qua mà không cảnh báo & \textbf{Chưa sửa:} cần Service (TV1) kiểm tra DNS định kỳ & --- \\
-5 & Chạy lại \nolinkurl{dns_enable.ps1} ghi đè danh sách DNS gốc & Upstream thành \texttt{1.1.1.1,\ 8.8.8.8}, lệch với tường lửa & Lấy DNS gốc từ tệp sao lưu \nolinkurl{dns_backup.json} & Giữ đúng \texttt{116.97.90.124,\ .127} \\
-6 & \nolinkurl{dns_disable.ps1} để sót DNS IPv6 \nolinkurl{::1} & Máy không về đúng trạng thái ban đầu & Đặt lại DNS về tự động trước, rồi so với bản sao lưu & Khớp trạng thái ban đầu \\
-7 & \nolinkurl{app_control.py} báo ``đã được đóng lại'' cả khi không đóng được tiến trình (thiếu quyền) & Phụ huynh nhận thông báo và sự kiện sai sự thật & Chỉ báo khi đóng thành công; trường hợp thất bại ghi riêng và in cảnh báo & 2 test mới đạt \\
+1 & Proxy không nghe IPv6 \nolinkurl{::1} nên \nolinkurl{nslookup} không có phản hồi & Nghe thêm \nolinkurl{[::1]:53} \\
+2 & Luật tường lửa IPv6 sai cú pháp, TCP 53 và DoT không bị chặn & Dùng dải IPv6 hợp lệ, đủ 4/4 luật \\
+3 & Tệp DNS gốc có ký tự BOM nên bị đọc sai & Ghi và đọc không BOM \\
+4 & Ngắt VPN làm DNS trở về nhà mạng, bộ lọc bị bỏ qua & \textbf{Chưa sửa} \\
+5 & Chạy lại script bật DNS thì mất địa chỉ DNS gốc & Lấy từ bản sao lưu \\
+6 & Tắt bộ lọc còn sót DNS \nolinkurl{::1} & Đặt lại rồi so với bản sao lưu \\
+7 & Báo ``đã đóng ứng dụng'' cả khi không đóng được & Chỉ báo khi đóng thành công \\
+8 & Bật bộ lọc khi service đang chạy làm cả máy mất DNS & Proxy tự đọc lại DNS gốc \\
+9 & Service bị tắt đột ngột không tự bật lại & Cấu hình Recovery của SCM \\
+10 & Lùi đồng hồ Windows làm giao diện khay đứng yên & Hẹn giờ bằng đồng hồ đơn điệu \\
+11 & Trẻ tắt ứng dụng khay thì việc giám sát dừng & Service tự mở lại khay \\
 \end{longtable}
 
-Bằng chứng: lỗi 1--6 mô tả trong \nolinkurl{m3_script_bugs.txt}; trạng thái trước và sau khi sửa trong \nolinkurl{m3_fix_01_enable_output.txt} đến \nolinkurl{m3_fix_06_restored_state.txt}, so với trạng thái gốc \nolinkurl{m3_00_initial_dns.txt}.
+Bằng chứng: \nolinkurl{m3_script_bugs.txt}, \nolinkurl{m3_fix_01} đến \nolinkurl{m3_fix_06}, và các test trong \nolinkurl{tests/unit/}.
 
 \subsection{3.4. Giới hạn đã biết}
 
-Các giới hạn dưới đây nhóm tự phát hiện khi rà soát và chưa khắc phục trong phạm vi đồ án; chúng được nêu rõ để người đọc đánh giá đúng kết quả.
-
-\textbf{(a) Độ chính xác 100\% ở M4.1 chỉ đo trên các miền đã có trong danh sách.} Toàn bộ 50 miền cần chặn và 20 miền giáo dục trong \nolinkurl{tests/fixtures/domains.csv} (trừ nhóm DoH, SafeSearch, miễn chặn) đều có sẵn trong \nolinkurl{categories.csv}. Con số này chỉ chứng minh bộ lọc tra đúng danh sách và chặn đúng mọi miền con, không chứng minh bộ lọc nhận ra trang mới. Miền chưa có trong danh sách mặc định được cho phép. Hướng cải thiện: cập nhật danh sách từ server và cho phụ huynh chọn chặn nhóm ``Chưa phân loại''.
-
-\textbf{(b) Mang máy sang mạng khác có thể làm mất DNS toàn máy.} \nolinkurl{dns_enable.ps1} ghi DNS gốc của mạng tại thời điểm bật (ở nhà \nolinkurl{116.97.90.124}, ở trường \nolinkurl{10.120.0.1}), và tường lửa chỉ cho cổng 53 đi tới đúng địa chỉ đó. Khi laptop chuyển sang Wi-Fi khác, DNS cũ không còn liên lạc được và DNS dự phòng \nolinkurl{1.1.1.1} lại bị chính tường lửa chặn. Cần Windows Service (TV1) theo dõi sự kiện đổi mạng để cập nhật DNS gốc và luật tường lửa.
-
-\textbf{(c) Kiểm soát ứng dụng có độ trễ.} Bộ kiểm soát quét danh sách tiến trình mỗi giây và xử lý lần lượt từng tiến trình, nên ứng dụng bị chặn vẫn chạy được một lúc: đo được 3,2 giây, và khoảng 5 giây khi cùng lúc phải đóng thêm WARP. Đọc chữ ký số mất trung bình 39,8 ms mỗi tệp (đo trên 8 tệp), nên chỉ thực hiện khi các bước rẻ hơn không khớp và kết quả được lưu lại. Hướng cải thiện: nhận sự kiện tạo tiến trình từ hệ điều hành thay vì quét định kỳ.
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Độ chính xác 100\% ở M4.1} chỉ đo trên các miền đã có trong danh sách; trang mới chưa phân loại mặc định được cho phép.
+\item
+  \textbf{Đổi sang mạng Wi-Fi khác} có thể làm mất DNS toàn máy, vì DNS gốc và luật tường lửa được ghi lúc bật bộ lọc.
+\item
+  \textbf{Chặn ứng dụng có độ trễ:} danh sách tiến trình được quét mỗi giây, nên ứng dụng chạy được một lúc trước khi bị đóng.
+\item
+  \textbf{Bộ lọc chỉ chạy khi trẻ đang đăng nhập.} Nếu bật lọc cho cả máy mà phụ huynh đăng nhập một mình thì phải chạy \nolinkurl{dns_disable.ps1} mới vào được web.
+\end{itemize}

@@ -11,7 +11,7 @@
 | POST /enroll | code, fingerprint SHA256 → device_id, child_id, refresh_token, hmac_key |
 | POST /auth/refresh | device_id, refresh_token → access_token 15 phút |
 | POST /device/uninstall | device_id, refresh_token, username, password → ok. Đúng mật khẩu phụ huynh của trẻ (hoặc admin) thì thu hồi thiết bị và ghi audit `uninstall`. 401 sai mật khẩu, 429 sai quá 5 lần, 410 đã thu hồi trước đó |
-| POST /heartbeat | device_id, policy_version, used_seconds, status → server_time, policy_version, generation, commands, child_view |
+| POST /heartbeat | device_id, policy_version, used_seconds, status, clock_skew_seconds (chỉ khi giờ máy lệch quá 120 giây) → server_time, policy_version, generation, commands, child_view |
 | GET /policy | Bearer token → envelope policy và signature (hmac là alias) |
 | POST /events, /requests | items gồm id UUID và data; generation; trả accepted_ids |
 | WSS /commands | Gửi access_token trong frame đầu; server gửi lệnh có hmac; Agent trả ack |
@@ -24,7 +24,7 @@
 
 ## Policy
 
-`id` = `policy_id`, `author` = `set_by`; thêm version, weekday_minutes, weekend_minutes, slots (7 chuỗi 48 ký tự 0/1, T2 đến CN), reason, expires_at (Unix seconds), server_host cùng các thuộc tính TV2 trong sample_policy.json. Server ký toàn bộ object policy bằng HMAC-SHA256 với secret theo từng thiết bị, JSON UTF-8 sort_keys=True, separators=(",",":"), ensure_ascii=False. Chữ ký hex. Agent chỉ áp dụng luật đã xác minh, tải lại trước khi hết hạn; DNS/app quay về default_policy khi hết hiệu lực, quota hiện ngừng áp dụng trong trường hợp hết hạn (cần chốt với nhóm).
+`id` = `policy_id`, `author` = `set_by`; thêm version, weekday_minutes, weekend_minutes, slots (7 chuỗi 48 ký tự 0/1, T2 đến CN), reason, expires_at (Unix seconds), server_host cùng các thuộc tính TV2 trong sample_policy.json. Server ký toàn bộ object policy bằng HMAC-SHA256 với secret theo từng thiết bị, JSON UTF-8 sort_keys=True, separators=(",",":"), ensure_ascii=False. Chữ ký hex. Agent chỉ áp dụng luật đã xác minh, tải lại trước khi hết hạn; khi hết hiệu lực hoặc bản lưu trên máy bị sửa, cả DNS, ứng dụng và quota quay về quy tắc mặc định an toàn (2 giờ ngày thường, 3 giờ cuối tuần), rồi tải lại ở nhịp sau.
 
 ## Event
 

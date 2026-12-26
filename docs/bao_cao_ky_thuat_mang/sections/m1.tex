@@ -1,6 +1,6 @@
 % ======================================================================
 %  M1. Luồng gói tin
-%  Phụ trách: TV2.
+%  Người viết: Dương Huệ Mẫn.
 %  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
 %  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
 % ======================================================================
@@ -35,37 +35,36 @@ SafeSearch & \nolinkurl{www.google.com} & CNAME \nolinkurl{forcesafesearch.googl
 
 \subsection{1.2. Bắt gói thật bằng Wireshark}
 
-Bật bộ lọc (\texttt{python\ -m\ agent.filters}), bắt gói bằng \nolinkurl{tshark} trên card \emph{Adapter for loopback traffic capture} với bộ lọc \texttt{udp\ port\ 53}, rồi chạy ba lệnh \nolinkurl{nslookup} tới \nolinkurl{127.0.0.1} cho ba tên miền đại diện ba nhánh.
+Ngày 26/12, trên bản đã cài đặt, bắt gói cùng lúc trên hai card \emph{Loopback} và \emph{Wi-Fi} nên thấy đủ hai chặng: máy hỏi proxy, và proxy hỏi DNS nhà mạng.
 
 \begin{figure}
 \centering
-\includegraphics{tests/evidence/m1_wireshark.png}
-\caption{Hình 1b. Wireshark: truy vấn và trả lời DNS giữa nslookup và proxy 127.0.0.1:53}
+\includegraphics{tests/evidence/nghiem_thu/m1_wireshark_hai_chang.png}
+\caption{Hình 1b. Wireshark, hai chặng của một truy vấn: loopback (127.0.0.1) và Wi-Fi (192.168.1.8 tới DNS nhà mạng 116.97.90.127)}
 \end{figure}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2523}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2710}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4766}}@{}}
-\toprule
-Lệnh & Câu hỏi gửi tới proxy & Proxy trả lời \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
-\texttt{nslookup\ www.tiktok.com} & A và AAAA \nolinkurl{www.tiktok.com} & \nolinkurl{0.0.0.0} và \nolinkurl{::}, trả ngay tại máy, không có gói ra Internet \\
-\texttt{nslookup\ www.google.com} & A và AAAA \nolinkurl{www.google.com} & CNAME \nolinkurl{forcesafesearch.google.com} và \nolinkurl{216.239.38.120} \\
-\texttt{nslookup\ hcmus.edu.vn} & A và AAAA \nolinkurl{hcmus.edu.vn} & \nolinkurl{123.21.32.1} (hỏi hộ DNS nhà mạng); AAAA rỗng vì miền không có IPv6 \\
-\end{longtable}
-
-Ghi chú:
 
 \begin{itemize}
 \tightlist
 \item
-  Bằng chứng: \nolinkurl{m1_wireshark_real.pcap} (18 gói, mở bằng Wireshark với bộ lọc \nolinkurl{dns}) và ảnh \nolinkurl{m1_wireshark.png}.
+  \textbf{Gói 1--2, trang bị chặn:} \nolinkurl{tiktok.com} được proxy trả \nolinkurl{0.0.0.0} sau 4,7 ms. Không có gói nào ra card Wi-Fi.
 \item
-  Mỗi lệnh \nolinkurl{nslookup} còn hỏi thêm \texttt{PTR\ 1.0.0.127.in-addr.arpa} (tên của máy chủ DNS). Proxy trả NXDOMAIN nên \nolinkurl{nslookup} in \texttt{Server:\ UnKnown}; đây là cách \nolinkurl{nslookup} hoạt động, không phải lỗi.
+  \textbf{Gói 3--6, trang được phép:} câu hỏi \nolinkurl{hcmus.edu.vn} giữ nguyên mã \nolinkurl{0xcae7} ở cả hai chặng, tức là proxy chuyển nguyên câu hỏi. Tổng cộng 64 ms, trong đó 60 ms là chờ nhà mạng.
 \item
-  Tệp \nolinkurl{m1_dns_flow.pcap} là bản \textbf{mô phỏng} để minh họa, không dùng làm bằng chứng bắt gói.
+  \textbf{Gói 7--10, SafeSearch:} máy hỏi \nolinkurl{www.google.com} nhưng ra Wi-Fi chỉ có câu hỏi \nolinkurl{forcesafesearch.google.com}.
+\item
+  \textbf{Gói 11--12, canary của Firefox:} proxy trả NXDOMAIN tại chỗ để Firefox tự tắt DoH.
 \end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\textwidth]{tests/evidence/nghiem_thu/f2_web_bi_chan.png}
+\caption{Hình 1c. Trình duyệt Edge khi mở trang bị chặn: ERR\_ADDRESS\_INVALID, vì địa chỉ nhận được là 0.0.0.0}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\textwidth]{tests/evidence/nghiem_thu/f2_safesearch_google.png}
+\caption{Hình 1d. Google xác nhận Tìm kiếm an toàn bị khóa, trẻ không tự tắt được}
+\end{figure}
+
+Bằng chứng: \nolinkurl{nghiem_thu/m1_hai_chang.txt} (12 gói đã lọc) và \nolinkurl{m1_wireshark_real.pcap} (bắt trước đó, mở bằng Wireshark với bộ lọc \nolinkurl{dns}).

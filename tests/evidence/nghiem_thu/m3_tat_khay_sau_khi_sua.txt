@@ -1,0 +1,4 @@
+20:26:57.222 BẮT ĐẦU, tài khoản BeThu3
+20:27:29.130 TẮT KHAY lần 1: mở lại sau 4.4 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True
+20:27:44.430 TẮT KHAY lần 2: mở lại sau 3.2 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True
+20:28:00.832 TẮT KHAY lần 3: mở lại sau 4.3 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True

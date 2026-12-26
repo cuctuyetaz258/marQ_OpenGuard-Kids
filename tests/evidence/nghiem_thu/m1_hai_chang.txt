@@ -1,0 +1,12 @@
+    1 0.000000000     127.0.0.1 → 127.0.0.1    DNS 60 Standard query 0xcc77 A tiktok.com
+    2 0.004721700 0.004721700    127.0.0.1 → 127.0.0.1    DNS 86 Standard query response 0xcc77 A tiktok.com A 0.0.0.0
+    3 1.239996300 1.235274600    127.0.0.1 → 127.0.0.1    DNS 62 Standard query 0xcae7 A hcmus.edu.vn
+    4 1.243983400 0.003987100  192.168.1.8 → 116.97.90.127 DNS 72 Standard query 0xcae7 A hcmus.edu.vn
+    5 1.303732300 0.059748900 116.97.90.127 → 192.168.1.8  DNS 92 Standard query response 0xcae7 A hcmus.edu.vn A 123.21.32.1
+    6 1.304074000 0.000341700    127.0.0.1 → 127.0.0.1    DNS 78 Standard query response 0xcae7 A hcmus.edu.vn A 123.21.32.1
+    7 2.599909000 1.295835000    127.0.0.1 → 127.0.0.1    DNS 64 Standard query 0xc868 A www.google.com
+    8 2.602376000 0.002467000  192.168.1.8 → 116.97.90.127 DNS 86 Standard query 0x893c A forcesafesearch.google.com
+    9 2.697345700 0.094969700 116.97.90.127 → 192.168.1.8  DNS 106 Standard query response 0x893c A forcesafesearch.google.com A 216.239.38.120
+   10 2.697784400 0.000438700    127.0.0.1 → 127.0.0.1    DNS 160 Standard query response 0xc868 A www.google.com CNAME forcesafesearch.google.com A 216.239.38.120
+   11 3.961142600 1.263358200    127.0.0.1 → 127.0.0.1    DNS 73 Standard query 0xf080 A use-application-dns.net
+   12 3.965094000 0.003951400    127.0.0.1 → 127.0.0.1    DNS 73 Standard query response 0xf080 No such name A use-application-dns.net

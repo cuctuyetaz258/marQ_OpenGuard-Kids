@@ -1,0 +1,13 @@
+23:08:39 Server: 192.168.1.9:8443. Nhịp đo khoảng 0,5 s
+23:08:39 Đang nối bình thường. BÂY GIỜ hãy rút mạng.
+23:08:45 MẤT ĐƯỜNG tới server. Đã dùng 349 s. Hãy bấm 'Xin thêm 15 phút', chờ ít nhất 2 phút rồi cắm lại.
+23:08:50 yêu cầu đã xếp hàng trên máy A: id 6731617a-3fa2-4569-8f24-960ba184a0f4
+23:08:51 agent biết mất server sau 6.5 s
+23:10:32 TỚI LẠI ĐƯỢC server, đã mất 107.7 s
+23:10:37 hàng đợi yêu cầu đã gửi hết sau 4.5 s
+23:10:37 agent nối lại sau 4.9 s
+23:11:03 == TÓM TẮT
+23:11:03 Mất mạng 107.7 s; thời gian dùng máy tăng 108.4 s trong lúc đó (ngồi yên quá 5 phút thì không tính)
+23:11:03 DNS với tiktok.com lúc mất mạng: hỏi 214 lần, chặn 214, cho qua 0, không trả lời 0; trung vị 1.2 ms, lớn nhất 65.4 ms
+23:11:03 Agent nối lại: 4.9 s
+23:11:03 Yêu cầu tới server: 4.5 s, id 6731617a-3fa2-4569-8f24-960ba184a0f4

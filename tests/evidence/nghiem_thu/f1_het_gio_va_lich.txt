@@ -1,0 +1,28 @@
+21:29:48  phiên của trẻ sẵn sàng
+21:30:02  HẾT GIỜ: đã dùng 45 s, hạn mức 6 phút, còn 315 s
+21:36:11  máy khóa lúc 21:36:11.765
+21:37:18  KHI KHÓA (hết giờ): 49 s thật, thời gian tính thêm 0 s
+21:37:20  đã trả lại hạn mức và khung giờ
+21:41:05  đã mở khóa
+21:47:49  RẢNH: để yên 398 s, chỉ tính 21 s
+21:47:51  NGOÀI KHUNG GIỜ: khóa từ 22:00
+22:00:01  máy khóa lúc 22:00:01.511
+22:00:55  KHI KHÓA (ngoài khung giờ): 51 s thật, thời gian tính thêm 0 s
+22:00:57  đã trả lại hạn mức và khung giờ
+22:00:59  đã trả lại hạn mức và khung giờ
+
+--- Ghi trong phiên của trẻ ---
+21:29:43.459 BẮT ĐẦU, tài khoản BeThu3
+21:29:43.709 khay: 2 tiến trình, service: Running
+21:29:48.723 SẴN SÀNG
+21:30:15.158 LỜI NHẮC 1 hiện
+21:34:13.955 LỜI NHẮC 2 hiện
+21:35:12.255 LỜI NHẮC 3 hiện
+21:36:11.765 MÁY ĐÃ KHÓA
+21:41:04.820 đã mở khóa
+22:00:01.511 MÁY ĐÃ KHÓA
+
+Đối chiếu ca RẢNH: phiên BeThu3 có thao tác cuối lúc 21:36:28 (nhật ký phiên của Windows, lúc chủ máy rời phiên).
+Ứng dụng ngừng tính lúc 21:41:28 (sự kiện app_stop trên server), tức 300 s sau. Chủ máy mở lại phiên lúc 21:41:04 nhưng không chạm máy,
+nên chỉ 21 s đầu được tính. Có thao tác chuột lại lúc 21:47:50 thì tính tiếp ngay (app_start).
+Phần lớn 5 phút rảnh này trôi qua khi phiên đang khóa hoặc đang ở tài khoản khác.

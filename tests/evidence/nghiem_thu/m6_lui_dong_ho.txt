@@ -1,0 +1,6 @@
+19:18:41 tắt server để giữ giờ đúng
+16:19:10 đồng hồ Windows đang chỉ 16:19:10
+16:19:11 hai ảnh cách nhau 29 s thật
+19:19:23 đã trả lại giờ đúng
+19:19:56 từ 294 s lên 375 s: tăng 82 s trong 81 s thật
+19:19:58 nhật ký server: clock_skew -10799 s

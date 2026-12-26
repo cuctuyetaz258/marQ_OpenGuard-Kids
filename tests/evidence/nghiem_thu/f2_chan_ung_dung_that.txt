@@ -1,0 +1,14 @@
+19:38:34 luật: chặn charmap.exe kèm SHA-256; game.exe là bản sao đổi tên của charmap.exe
+19:38:42 đối chứng, tài khoản không bị quản lý mở game.exe: vẫn chạy sau 8 s
+19:38:50 đối chứng, tài khoản không bị quản lý mở charmap.exe: vẫn chạy sau 8 s
+19:38:59 lần 1: BeThu3 mở charmap.exe: bị đóng sau 0.74 s, thông báo: có
+19:39:07 lần 2: BeThu3 mở game.exe: bị đóng sau 0.31 s, thông báo: có
+19:39:15 lần 3: BeThu3 mở charmap.exe: bị đóng sau 0.52 s, thông báo: không (vừa báo trong 30 s trước)
+19:39:23 lần 4: BeThu3 mở game.exe: bị đóng sau 0.34 s, thông báo: không (vừa báo trong 30 s trước)
+19:39:31 lần 5: BeThu3 mở charmap.exe: bị đóng sau 0.37 s, thông báo: có
+19:39:39 lần 6: BeThu3 mở game.exe: bị đóng sau 0.36 s, thông báo: có
+19:39:47 lần 7: BeThu3 mở charmap.exe: bị đóng sau 0.4 s, thông báo: không (vừa báo trong 30 s trước)
+19:39:55 lần 8: BeThu3 mở game.exe: bị đóng sau 0.2 s, thông báo: không (vừa báo trong 30 s trước)
+19:40:03 lần 9: BeThu3 mở charmap.exe: bị đóng sau 0.41 s, thông báo: có
+19:40:11 lần 10: BeThu3 mở game.exe: bị đóng sau 0.37 s, thông báo: có
+19:40:11 đo được 10/10 lần: trung bình 0.40 s, lâu nhất 0.74 s; bị đóng 10/10

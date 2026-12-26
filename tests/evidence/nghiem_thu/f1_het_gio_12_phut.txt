@@ -1,0 +1,40 @@
+Điều khiển (tài khoản phụ huynh)
+20:28:01  phiên của trẻ sẵn sàng
+20:28:17  HẾT GIỜ: đã dùng 157 s, hạn mức 14 phút, còn 683 s
+20:40:34  máy của trẻ đã khóa
+20:41:35  KHI KHÓA: 53 s thật, thời gian tính thêm 12 s
+20:41:37  đã trả lại hạn mức và khung giờ
+20:41:37  đã mở khóa; bắt đầu để yên máy
+20:42:01    để yên 14 s, đã tính 0 s
+20:42:13    để yên 26 s, đã tính 0 s
+20:42:27    để yên 39 s, đã tính 0 s
+20:42:39    để yên 51 s, đã tính 0 s
+20:42:50    để yên 63 s, đã tính 0 s
+
+Ghi trong phiên của trẻ
+20:26:57.222 BẮT ĐẦU, tài khoản BeThu3
+20:27:29.130 TẮT KHAY lần 1: mở lại sau 4.4 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True
+20:27:44.430 TẮT KHAY lần 2: mở lại sau 3.2 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True
+20:28:00.832 TẮT KHAY lần 3: mở lại sau 4.3 s; 12 s sau khay còn 2 tiến trình, service Running, cùng PID: True
+20:28:00.835 SẴN SÀNG
+20:40:34.344 MÁY ĐÃ KHÓA
+20:40:35.291 đã mở khóa
+20:40:51.165 MÁY ĐÃ KHÓA
+
+Sự kiện server nhận
+20:29:34  quota_warning  600 s
+20:34:33  quota_warning  300 s
+20:38:33  quota_warning  60 s
+20:39:34  quota_warning  0 s
+20:40:36  locked  0 s
+20:40:39  locked  0 s
+20:40:40  locked  0 s
+20:40:42  locked  0 s
+20:40:43  locked  0 s
+20:40:45  locked  0 s
+20:40:46  locked  0 s
+20:40:48  locked  0 s
+20:40:50  locked  0 s
+20:40:51  locked  0 s
+
+Ghi chú: từ 20:40:35 tới 20:40:51 màn hình khóa đã hiện nhưng chưa ai bấm phím; ứng dụng khay (bản cũ) tưởng máy đang mở nên tính thêm 12 s và gửi lệnh khóa lặp lại. Đã sửa bằng WTSSessionInfoEx.

@@ -1,0 +1,2 @@
+chinh_sach: n=30, p50=9.51 s, p95=11.94 s, trung bình=9.53 s, nhỏ nhất=5.89 s, lớn nhất=11.94 s
+lenh_khan: n=30, p50=2.27 s, p95=2.54 s, trung bình=2.30 s, nhỏ nhất=2.05 s, lớn nhất=2.57 s

@@ -1,6 +1,6 @@
 % ======================================================================
 %  M2. So sánh phương án lọc website
-%  Phụ trách: TV2.
+%  Người viết: Dương Huệ Mẫn.
 %  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
 %  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
 % ======================================================================
@@ -23,7 +23,7 @@ Tiêu chí & Tệp \nolinkurl{hosts} & \textbf{DNS proxy cục bộ (chọn)} & 
 Chặn HTTPS & Có (chặn ở bước hỏi tên) & Có, không cần giải mã HTTPS & Phải cài chứng chỉ gốc để giải mã: rủi ro bảo mật, nhiều app không chạy & Có ở mức IP/SNI, xử lý phức tạp \\
 Công sức làm & Rất ít & Vừa: khoảng 670 dòng Python, chỉ dùng thư viện chuẩn & Nhiều: chứng chỉ, TLS 1.3, HTTP/2 & Rất nhiều: lập trình C/C++ với API nhân Windows, lỗi có thể treo máy \\
 Dễ bị vượt & Dễ (DoH, miền con mới) & Trung bình: chặn được DoH, DoT, đổi DNS, VPN (khi chạy liên tục); không chặn được truy cập bằng IP & Dễ: app bỏ qua cài đặt proxy & Khó nhất \\
-Ảnh hưởng tốc độ & Gần như không & Nhỏ: p50 tăng 2,4 ms; RAM khoảng 27 MB & Lớn: giải mã và mã hóa lại toàn bộ HTTPS & Thấp nếu viết tốt \\
+Ảnh hưởng tốc độ & Gần như không & Nhỏ: p50 tăng 2,4--4,1 ms; RAM khoảng 27 MB & Lớn: giải mã và mã hóa lại toàn bộ HTTPS & Thấp nếu viết tốt \\
 \end{longtable}
 
 \textbf{Lý do chọn DNS proxy cục bộ:}

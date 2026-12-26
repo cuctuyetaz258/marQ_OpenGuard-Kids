@@ -1,6 +1,6 @@
 % ======================================================================
 %  M5. Khả năng chịu lỗi
-%  Phụ trách: 5.1: TV2.   5.2: TV1 + TV3.
+%  Người viết: Nguyễn Thị Ánh Tuyết, Huỳnh Giang Nhật Khang.
 %  Ô chưa có số liệu ghi \cho{TV1}; có số thì thay cả lệnh bằng con số.
 %  Ảnh: \includegraphics{tests/evidence/ten_anh.png} (đường dẫn tính từ gốc kho mã).
 % ======================================================================
@@ -27,22 +27,31 @@ Mất toàn bộ Internet & Proxy không treo; vẫn chặn được & Miền đ
 Tiến trình bộ lọc bị dừng (quan sát khi thử nghiệm, chưa đo theo kịch bản) & --- & Card mạng vẫn trỏ DNS về \nolinkurl{127.0.0.1} nhưng không còn ai trả lời, nên cả máy mất truy cập web & Chạy lại bộ lọc hoặc \nolinkurl{dns_disable.ps1} \\
 \end{longtable}
 
-\textbf{Nhận xét:} khi bộ lọc dừng, hệ thống ở trạng thái \textbf{đóng khi lỗi} (fail-closed): an toàn cho trẻ nhưng làm mất mạng cả máy. Khi ghép, Windows Service (TV1) cần tự khởi động lại bộ lọc để thời gian mất mạng ngắn nhất.
+\textbf{Nhận xét:} khi bộ lọc dừng, hệ thống ở trạng thái \textbf{đóng khi lỗi} (fail-closed): an toàn cho trẻ nhưng làm mất mạng cả máy. Windows Service nay tự khởi động lại bộ lọc sau khoảng 7--8 giây (mục 5.2), nên thời gian mất mạng ngắn.
 
 \subsection{5.2. Kịch bản toàn hệ thống}
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2353}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4706}}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1471}}
-  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1471}}@{}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3300}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1600}}@{}}
 \toprule
 Kịch bản & Mong đợi & Thực tế & Phục hồi \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Mất mạng khi đang đồng bộ sự kiện & Agent vẫn đếm giờ, áp luật từ bộ nhớ cục bộ; có mạng thì gửi lại kèm \nolinkurl{idempotency_key}, không bị đếm trùng & \cho{TV1+TV3} & \cho{TV1+TV3} \\
-Server ngừng hoạt động & Agent không sập, vẫn lọc bình thường; sự kiện xếp hàng chờ & \cho{TV1+TV3} & \cho{TV1+TV3} \\
-Service của agent bị tắt & Windows tự khởi động lại service và proxy \nolinkurl{127.0.0.1:53} & \cho{TV1} & \cho{TV1} \\
+Rút mạng giữa hai máy (tắt Wi-Fi ở máy của trẻ, 3 lần: 138,1 s, 107,7 s, 124,2 s) & Agent vẫn đếm giờ và áp luật; yêu cầu gửi lúc mất mạng tới server đúng một lần & Giờ dùng tăng 135,1 s, 108,4 s, 125,0 s. Hỏi \nolinkurl{tiktok.com} 718 lần: chặn 708, cho qua 0, không trả lời 10. Ba yêu cầu gửi lúc mất mạng tới server đúng ba, trùng mã UUID & 3,8 s, 4,9 s, 4,4 s để agent nối lại \\
+Mất đường tới server khi đang đồng bộ (một máy) & Agent vẫn đếm giờ, áp luật từ bộ nhớ cục bộ; có mạng thì gửi lại theo UUID, không đếm trùng & Trẻ bấm ``Xin thêm 15 phút'' lúc mất kết nối; nối lại thì server nhận đúng 1 yêu cầu, sau thêm 2 nhịp vẫn là 1 & 8,4 s để yêu cầu tới server \\
+Server ngừng hoạt động (tắt đột ngột 66 giây) & Agent không sập, vẫn lọc bình thường; sự kiện xếp hàng chờ & \nolinkurl{tiktok.com} vẫn bị chặn trong 2--7 ms; thời gian dùng máy tính tiếp (tăng 91 s trong 100 s, server chỉ biết tới nhịp gần nhất) & Agent nối lại sau 6,3 s \\
+Service của agent bị tắt đột ngột (\texttt{taskkill\ /F} quyền quản trị, 3 lần) & Windows tự khởi động lại service và proxy \nolinkurl{127.0.0.1:53} & Cả 3 lần đều tự chạy lại; trong lúc đó máy không phân giải được tên miền & Service: 6,3--6,7 s; DNS: 7,0--8,1 s \\
 \end{longtable}
+
+\textbf{Cách đo:} đo ngày 26/12 trên Windows 11 với bản đã cài đặt. Kịch bản đầu dùng \textbf{hai máy tính riêng} trong cùng mạng Wi-Fi; giờ ngắt và nối khớp với nhật ký WLAN của Windows. Cứ 0,5 giây, script đọc trạng thái agent và hỏi DNS một lần. Các kịch bản còn lại chạy agent và server trên cùng một máy, nên ``mất đường tới server'' được tạo bằng cách tắt server. Bằng chứng: \nolinkurl{nghiem_thu/m_bo_sung/} (lần 4, 6, 7; các lần khác không hợp lệ, lý do ghi trong \nolinkurl{KET_QUA.md}), \nolinkurl{nghiem_thu/m5_m6_chiu_loi_va_dong_ho.txt}, \nolinkurl{nghiem_thu/m5_tat_dot_ngot_service.txt}.
+
+\textbf{Hiện tượng chưa rõ nguyên nhân:} ở lần đo đầu tiên trong ba lần, DNS và bộ đếm giờ của service cùng đứng khoảng 10 giây rồi khoảng 3 giây, quanh lúc ngắt mạng. Cả 10 lần DNS không trả lời đều rơi vào lúc này. Hai lần sau không lặp lại.
+
+\textbf{Lỗi tìm được khi đo, chưa sửa:} (a) nếu tài khoản của trẻ đã đăng nhập sẵn từ trước khi cài, ứng dụng khay không tự mở và service tự dừng, tới khi trẻ đăng xuất rồi đăng nhập lại; (b) có lần service vẫn dừng dù khay đang chạy và phải bật lại bằng tay.
+
+\textbf{Lỗi tìm được khi đo, đã sửa:} trước đó Windows chưa được cấu hình khởi động lại service, nên service tắt là tắt hẳn. Đã thêm cấu hình Recovery (\texttt{sc\ failure}, ba lần, cách nhau 5 giây) vào \nolinkurl{install.ps1}; bảng trên đo sau khi sửa.

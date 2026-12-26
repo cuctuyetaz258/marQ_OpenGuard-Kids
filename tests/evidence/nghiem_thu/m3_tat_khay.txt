@@ -1,0 +1,5 @@
+19:11:14 trước: service chạy=True, DNS trả lời=True
+19:11:15 BeThu3 tắt tiến trình khay (của chính mình) bằng taskkill
+19:11:21 DNS 127.0.0.1:53 ngừng sau 5.7 s
+19:11:30 service tự dừng sau 15.4 s
+19:11:43 sau thêm 12 s: service chạy=False, DNS trả lời=False

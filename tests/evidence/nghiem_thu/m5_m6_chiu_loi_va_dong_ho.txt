@@ -1,0 +1,16 @@
+18:42:57 == Server ngừng. Trước khi tắt: đã dùng 101 s, 0 yêu cầu
+18:42:58 đã tắt server đột ngột
+18:43:06 trẻ bấm 'Xin thêm 15 phút' khi server tắt
+18:43:09 thông báo cho trẻ: Đã ghi nhận yêu cầu
+18:43:13 DNS vẫn lọc: tiktok.com bị chặn (4.4 ms)
+18:43:28 DNS vẫn lọc: tiktok.com bị chặn (2.0 ms)
+18:43:44 DNS vẫn lọc: tiktok.com bị chặn (6.6 ms)
+18:44:03 server chạy lại, đã ngừng 66 s
+18:44:10 agent nối lại sau 6.3 s
+18:44:12 yêu cầu của trẻ tới server sau 8.4 s
+18:44:38 sau thêm 2 nhịp đồng bộ: 1 yêu cầu mới (không trùng); đã dùng 192 s, tăng 91 s trong 100 s
+18:44:38 == Lùi đồng hồ Windows 3 giờ. Server tắt trong lúc đó để giữ giờ đúng (server và agent chung một máy)
+15:45:03 đồng hồ Windows đang chỉ 15:45:03
+18:45:22 đã trả lại giờ đúng
+18:45:42 đã dùng: 207 s -> 263 s, tăng 56 s trong 61 s thật: hạn mức không được cộng thêm
+18:45:44 nhật ký server: clock_skew {'seconds': -10800, 'device_id': '19ef312884a34be4b472e2936b06d2cb'}

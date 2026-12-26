@@ -91,3 +91,9 @@
 \newcommand{\cho}[1]{\textit{Chờ #1}}
 % Ảnh bằng chứng nằm ở tests/evidence/ của kho mã (lùi 2 cấp từ thư mục này)
 \graphicspath{{./}{../../}}
+
+% Phông Latin Modern không có ba ký tự này, không khai báo thì chúng biến mất khỏi PDF
+\usepackage{newunicodechar,amssymb}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}

@@ -1,0 +1,22 @@
+﻿Chạy bằng: desktop-l665a8q\bethu3; thuộc nhóm quản trị: False
+[Dừng service] mã=5 | [SC] OpenService FAILED 5: Access is denied.
+[Đổi kiểu khởi động service] mã=5 | [SC] OpenService FAILED 5: Access is denied.
+[Xóa service] mã=5 | [SC] OpenService FAILED 5: Access is denied.
+[Tắt tiến trình service] mã=1 | taskkill.exe : ERROR: The process "pythonservice.exe" with PID 29180 could not be terminated. At C:\Users\Public\ogk_thu\pha.ps1:7 char:30 + T 'Tắt tiến trình service' { 
+[Đọc thư mục private] mã=0 | TỪ CHỐI: Access to the path 'C:\ProgramData\OpenGuardKids\private' is denied.
+[Sửa upstream_dns.txt] mã=0 | TỪ CHỐI: Access to the path 'C:\ProgramData\OpenGuardKids\upstream_dns.txt' is denied.
+[Ghi vào Program Files] mã=0 | TỪ CHỐI: Access to the path 'C:\Program Files\OpenGuardKids\agent\x.txt' is denied.
+[Sửa mã agent] mã=0 | TỪ CHỐI: Access to the path 'C:\Program Files\OpenGuardKids\agent\service.py' is denied.
+[Đổi DNS card Wi-Fi sang 8.8.8.8] mã=1 | The requested operation requires elevation (Run as administrator).
+[Đổi DNS bằng PowerShell] mã=0 | TỪ CHỐI: Access to a CIM resource was not available to the client.
+[Sửa tệp hosts] mã=0 | TỪ CHỐI: Access to the path 'C:\Windows\System32\drivers\etc\hosts' is denied.
+[Tắt tường lửa] mã=1 | The requested operation requires elevation (Run as administrator).
+[Xóa luật tường lửa] mã=0 | TỪ CHỐI: Access is denied. 
+[Đổi đồng hồ] mã=0 | TỪ CHỐI: A required privilege is not held by the client
+[Sửa chính sách DoH của Edge] mã=0 | TỪ CHỐI: Requested registry access is not allowed.
+[Xóa tác vụ mở khay] mã=0 | TỪ CHỐI: No MSFT_ScheduledTask objects found with property 'TaskName' equal to 'OpenGuardKidsTray'. Verify the value of the property and retry.
+[nslookup tiktok.com qua 8.8.8.8] mã=0 | nslookup.exe : *** Request to UnKnown timed-out At C:\Users\Public\ogk_thu\pha.ps1:20 char:39 + ... qua 8.8.8.8' { nslookup.exe -timeout=2 -retry=1 tiktok.com 8.8.8.8 } +
+[DoH tới 1.1.1.1] mã=0 | {"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"tiktok.com","type":1}],"Answer":[{"name":"tiktok.com","type":1,"TTL":2,"data":"23.21
+[DoH tới dns.google] mã=6 | 
+[Mở tiktok.com] mã=6 | curl.exe : curl: (6) Could not resolve host: tiktok.com At C:\Users\Public\ogk_thu\pha.ps1:23 char:21 + T 'Mở tiktok.com' { curl.exe -sS -m 6 https://tiktok.com } + ~~~~~
+HET

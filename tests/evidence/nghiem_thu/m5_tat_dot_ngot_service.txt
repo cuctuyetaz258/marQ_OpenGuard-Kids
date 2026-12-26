@@ -1,0 +1,7 @@
+Bằng chứng: tắt đột ngột pythonservice.exe bằng quyền quản trị, 3 lần (26/12/2026)
+18:41:12.763 lần 1: đã tắt PID 30380
+18:41:20.572 lần 1: service chạy lại sau 6.7 s (PID 28380), DNS 127.0.0.1:53 mở lại sau 8.1 s
+18:41:33.510 lần 2: đã tắt PID 28380
+18:41:40.466 lần 2: service chạy lại sau 6.3 s (PID 24088), DNS 127.0.0.1:53 mở lại sau 7.2 s
+18:41:53.396 lần 3: đã tắt PID 24088
+18:42:00.145 lần 3: service chạy lại sau 6.3 s (PID 25204), DNS 127.0.0.1:53 mở lại sau 7.0 s
