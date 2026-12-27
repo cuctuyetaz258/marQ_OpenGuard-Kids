@@ -1,4 +1,6 @@
 """Hồi quy cho các lỗi tìm thấy khi nghiệm thu trên Windows ngày 26/12/2026 (BUG-01 đến BUG-08)."""
+import csv
+import io
 import json
 import sys
 import time
@@ -206,6 +208,35 @@ def test_usage_by_day_and_week(lab):
     assert len(report["usage_by_day"]) == 7 and len(report["usage_by_week"]) == 4
     assert report["usage_by_day"][-1] == {"date": datetime.now(VN_TZ).date().isoformat(), "seconds": 120}
     assert report["usage_by_week"][-1]["seconds"] == 120
+
+
+def test_week_report_can_be_exported_as_csv(lab):
+    event(lab, "app_stop", "word.exe", 120)
+    event(lab, "app_stop", "=cmd.exe", 60)
+    event(lab, "domain_query", "hcmus.edu.vn", 0)
+    lab.agent.heartbeat()
+    r = lab.web.get(f"/parent/children/{lab.child}/report.csv")
+    today = datetime.now(VN_TZ).date().isoformat()
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert f"bao_cao_tuan_{today}.csv" in r.headers["content-disposition"]
+    assert r.content.startswith(b"\xef\xbb\xbf")          # thiếu BOM thì Excel hiện sai tiếng Việt
+    table = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
+    assert table[0] == ["Mục", "Tên", "Giá trị", "Đơn vị"]
+    assert sum(row[0] == "Thời gian dùng máy" for row in table) == 7
+    assert ["Thời gian dùng máy", today, "3", "phút"] in table
+    assert ["Ứng dụng dùng nhiều nhất", "word.exe", "2", "phút"] in table
+    assert ["Ứng dụng dùng nhiều nhất", "'=cmd.exe", "1", "phút"] in table   # không thành công thức Excel
+    assert ["Tên miền truy cập nhiều nhất", "hcmus.edu.vn", "1", "lượt"] in table
+
+
+def test_csv_report_is_private_to_the_family(lab):
+    with lab.app.state.db.transaction() as conn:
+        run(conn, "INSERT INTO parents(id,username,password) VALUES(?,?,?)", ("p2", "khac", password_hash("matkhau-thu-nghiem")))
+    path = f"/parent/children/{lab.child}/report.csv"
+    with TestClient(lab.app, base_url="https://testserver") as other:
+        assert other.get(path).status_code == 401
+        other.post("/auth/login", json={"username": "khac", "password": "matkhau-thu-nghiem"})
+        assert other.get(path).status_code == 404
 
 
 def test_uncategorized_can_be_blocked_from_dashboard(lab):

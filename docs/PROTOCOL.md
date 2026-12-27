@@ -19,6 +19,7 @@
 | POST /parent/children/{id}/policy | Sửa quota, slot, nhóm/lists domain/app, SafeSearch, DoH, lý do |
 | POST /parent/devices/{id}/command | lock, unlock, add_time, erase, revoke |
 | POST /parent/requests/{id}/respond | approved, response (được trống). Xin thêm giờ: cộng 15 phút. Báo chặn nhầm: tự mở chặn. Mỗi loại chỉ có một yêu cầu đang chờ; xin thêm giờ hết hạn lúc 0 giờ |
+| GET /parent/children/{id}/report.csv | Báo cáo 7 ngày dạng CSV (UTF-8 có BOM), cùng số liệu với report?days=7 |
 | GET /parent/children/{id}/report?days=1 hoặc 7 | Thống kê theo giờ VN (UTC+7), days=1 tính từ 0 giờ; kèm usage_by_day (7 ngày) và usage_by_week (4 tuần) |
 | GET /parent/children/{id}/audit | Nhật ký thay đổi luật, thời gian, tác giả và old/new |
 

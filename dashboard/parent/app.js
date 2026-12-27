@@ -782,6 +782,55 @@ async function reports() {
 
 $("period").onchange = () => act(reports);
 
+// ----- Xuất báo cáo 7 ngày -----
+function printTable(title, head, lines) {
+  const section = document.createElement("section"), table = document.createElement("table");
+  section.append(txt("h2", title));
+  if (!lines.length) {
+    section.append(txt("p", "Chưa có dữ liệu."));
+    return section;
+  }
+  for (const [tag, cells] of [["th", head], ...lines.map(x => ["td", x])]) {
+    const row = document.createElement("tr");
+    row.append(...cells.map(x => txt(tag, x)));
+    table.append(row);
+  }
+  section.append(table);
+  return section;
+}
+
+// Trình duyệt tạo tệp PDF qua hộp thoại in, nên server không cần thêm thư viện
+$("export-pdf").onclick = () => act(async () => {
+  const r = await api("/parent/children/" + selected + "/report?days=7");
+  const days = r.usage_by_day, minutes = s => Math.round(s / 60) + " phút";
+  const first = shortDate(days[0].date), last = shortDate(days[days.length - 1].date);
+  $("print-report").replaceChildren(
+    txt("h1", "Báo cáo sử dụng máy tính trong tuần"),
+    txt("p", "Trẻ: " + children.find(c => c.id === selected).name + " · Từ " + first + " đến " + last),
+    txt("p", "Tổng thời gian dùng máy: " + minutes(days.reduce((sum, d) => sum + d.seconds, 0)) + " · Số lần bị chặn: " + r.blocked),
+    printTable("Thời gian dùng máy theo ngày", ["Ngày", "Thời gian"], days.map(d => [shortDate(d.date), minutes(d.seconds)])),
+    printTable("Ứng dụng dùng nhiều nhất", ["Ứng dụng", "Thời gian"], r.apps.map(a => [a.subject, minutes(a.seconds)])),
+    printTable("Tên miền truy cập nhiều nhất", ["Tên miền", "Số lượt"], r.domains.map(d => [d.subject, d.count + " lượt"])),
+    txt("p", "OpenGuard Kids. Chỉ ghi tên ứng dụng và tên miền, không ghi nội dung trẻ xem.")
+  );
+  notify("Trong hộp thoại in, chọn máy in “Lưu dưới dạng PDF” (Save as PDF) rồi bấm Lưu.");
+  const title = document.title;
+  document.title = "OpenGuardKids_bao_cao_tuan_" + days[days.length - 1].date;  // tên tệp PDF gợi ý
+  window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
+  window.print();
+});
+
+$("export-csv").onclick = () => act(async () => {
+  const r = await fetch("/parent/children/" + selected + "/report.csv");
+  if (!r.ok) throw new Error("Không tải được báo cáo. Hãy đăng nhập lại rồi thử lần nữa.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await r.blob());
+  link.download = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition"))[1];
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  notify("Đã tải báo cáo CSV. Mở được bằng Excel.");
+});
+
 (async () => {
   try {
     loggedIn(await api("/auth/me"));

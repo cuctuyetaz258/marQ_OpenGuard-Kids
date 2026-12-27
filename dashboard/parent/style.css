@@ -80,3 +80,21 @@ dialog p{color:#20323a;font-weight:600;margin:0 0 12px}
 dialog input{width:100%;margin-bottom:14px}
 dialog .actions{justify-content:flex-end}
 dialog .actions button{font-size:15px;padding:10px 16px}
+/* ----- Xuất báo cáo ----- */
+.export{margin-left:auto}
+.export button{font-size:14px;padding:10px 14px}
+.heading>#period{order:1}
+#print-report{display:none}
+@page{size:A4;margin:16mm}
+@media print{
+:root,body{background:#fff}
+body>*{display:none!important}
+#print-report{display:block!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#print-report h1{font-size:22px;color:#146c56}
+#print-report h2{font-size:15px;margin:20px 0 8px}
+#print-report section{break-inside:avoid}
+#print-report table{width:100%;border-collapse:collapse;font-size:13px}
+#print-report td,#print-report th{border:1px solid #c8d5cf;padding:5px 9px;text-align:left;overflow-wrap:anywhere}
+#print-report th{background:#e1f1e8}
+#print-report td:last-child,#print-report th:last-child{text-align:right;width:28%}
+}

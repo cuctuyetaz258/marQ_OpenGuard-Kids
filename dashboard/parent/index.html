@@ -29,7 +29,7 @@
 <div class="grid">
 <section class="panel"><h2>Thiết bị</h2><div id="devices"></div></section>
 <section class="panel"><h2>Yêu cầu từ trẻ</h2><div id="requests"></div></section>
-<section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select></div><div class="grid"><div><h3>Thời gian dùng máy 7 ngày qua (phút)</h3><div id="usage-day" class="chart"></div></div><div><h3>Thời gian dùng máy theo tuần (phút)</h3><div id="usage-week" class="chart"></div></div></div><div class="grid"><div><h3>Top 10 ứng dụng</h3><div id="apps"></div></div><div><h3>Top 10 tên miền</h3><div id="domains"></div></div></div></section>
+<section class="panel wide"><div class="heading"><h2>Báo cáo sử dụng</h2><select id="period" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày</option></select><div class="actions export"><button id="export-pdf" class="secondary" type="button">Xuất PDF tuần</button><button id="export-csv" class="secondary" type="button">Xuất CSV tuần</button></div></div><div class="grid"><div><h3>Thời gian dùng máy 7 ngày qua (phút)</h3><div id="usage-day" class="chart"></div></div><div><h3>Thời gian dùng máy theo tuần (phút)</h3><div id="usage-week" class="chart"></div></div></div><div class="grid"><div><h3>Top 10 ứng dụng</h3><div id="apps"></div></div><div><h3>Top 10 tên miền</h3><div id="domains"></div></div></div></section>
 <section class="panel wide"><div class="heading"><h2>Quy tắc sử dụng</h2><span id="version" class="hint"></span></div>
 <form id="policy-form" novalidate>
 <fieldset><legend>1. Thời gian dùng máy mỗi ngày</legend>
@@ -54,5 +54,6 @@
 </div></section>
 </div>
 </main><footer>OpenGuard Kids · HCMUS · Sử dụng với tài khoản và dữ liệu thử nghiệm.</footer>
+<article id="print-report"></article>
 <dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><input id="ask-input" aria-labelledby="ask-text" maxlength="250"><div class="actions"><button id="ask-ok" type="button">Tiếp tục</button><button id="ask-no" type="button" class="secondary">Hủy</button></div></dialog>
 </body></html>
