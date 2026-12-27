@@ -34,7 +34,7 @@ Nghiệm thu trên Windows 11: cài bản hoàn chỉnh, trẻ là tài khoản 
 | F2 Đổi DNS sang 8.8.8.8 | Nên có | Đạt | `m3_dns_thu_cong.txt` |
 | F3 Sự kiện, biểu đồ, top 10, màn hình của trẻ | Bắt buộc | Đạt | `ph_bao_cao.png`, `tre_hom_nay.png` |
 | F3 Lưu 90 ngày, xóa toàn bộ | Bắt buộc | Đạt trong test tự động | Nút xóa chưa bấm thử trên bản cài thật |
-| F3 Xuất báo cáo tuần PDF/CSV | Nên có | **Chưa có** | |
+| F3 Xuất báo cáo tuần PDF/CSV | Nên có | Đạt | `ph_bao_cao.png`, `ph_xuat_pdf.png`, `ph_xuat_bao_cao.csv` (dữ liệu mẫu); PDF tạo qua hộp thoại in của trình duyệt |
 | F4 Nhiều trẻ, nhiều thiết bị | Bắt buộc | Đạt trong test tự động | |
 | F4 Luật ≤ 60 giây, lệnh khẩn ≤ 5 giây | Bắt buộc | Đạt | p95 là 11,94 giây và 2,54 giây, 30 lần mỗi loại |
 | F4 Phiên bản, HMAC, nhật ký kiểm toán | Bắt buộc | Đạt | `ph_lich_su_tat_ca.png` |
@@ -53,4 +53,4 @@ Mục "Có thì tốt" chưa làm: thưởng giờ theo nhiệm vụ, nhắc ngh
 | `demo/video.mp4` 5–7 phút | **Chưa có** |
 | README cài trong 15 phút trên máy sạch | Chưa bấm giờ trên máy ảo Windows sạch |
 | `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md` | Có; `AI_USAGE.md` cần cả nhóm xác nhận |
-| Tối thiểu 15 unit test, 5 integration test | Đạt: 164 test qua |
+| Tối thiểu 15 unit test, 5 integration test | Đạt: 166 test qua |
