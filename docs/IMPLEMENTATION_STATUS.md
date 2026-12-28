@@ -53,4 +53,4 @@ Mục "Có thì tốt" chưa làm: thưởng giờ theo nhiệm vụ, nhắc ngh
 | `demo/video.mp4` 5–7 phút | **Chưa có** |
 | README cài trong 15 phút trên máy sạch | Chưa bấm giờ trên máy ảo Windows sạch |
 | `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md` | Có; `AI_USAGE.md` cần cả nhóm xác nhận |
-| Tối thiểu 15 unit test, 5 integration test | Đạt: 166 test qua |
+| Tối thiểu 15 unit test, 5 integration test | Đạt: 168 test qua |
