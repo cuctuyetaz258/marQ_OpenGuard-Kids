@@ -30,6 +30,32 @@ Hai chức năng phải bật riêng:
 
 Thư mục `.lab-tls` (khóa) và `openguard.sqlite` (dữ liệu) không được đưa lên Git.
 
+## Dùng trên điện thoại
+
+Phụ huynh mở trang quản lý bằng trình duyệt điện thoại, không cần cài thêm. Điện thoại và máy chạy server phải cùng một Wi-Fi.
+
+1. Mở cổng 8443 cho máy cùng mạng, chỉ làm một lần, trong PowerShell quản trị:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "OpenGuardKids Dashboard LAN" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -RemoteAddress LocalSubnet
+   ```
+
+2. Đóng cửa sổ server đang chạy, rồi mở PowerShell tại thư mục dự án:
+
+   ```powershell
+   .\1_BAT_SERVER.bat -Lan
+   ```
+
+3. Trên điện thoại, mở địa chỉ `https://...:8443` hiện trong cửa sổ đó và chọn tiếp tục khi trình duyệt cảnh báo chứng chỉ.
+
+Không dùng nữa thì đóng cổng, trong PowerShell quản trị:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "OpenGuardKids Dashboard LAN"
+```
+
+Chỉ bật ở mạng tin cậy. Ngoài mạng này (ví dụ dùng 4G) thì không vào được.
+
 ## Gỡ cài đặt
 
 Khi server đang chạy, mở PowerShell quản trị rồi nhập tài khoản và mật khẩu phụ huynh:

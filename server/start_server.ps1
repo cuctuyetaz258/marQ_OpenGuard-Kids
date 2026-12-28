@@ -4,11 +4,16 @@
 .DESCRIPTION
   Lần đầu: cài thư viện, tạo chứng chỉ TLS và khóa mã hóa, đặt tên đăng nhập và mật khẩu phụ huynh. Lần sau chỉ bật server.
   Khóa nằm trong .lab-tls, dữ liệu nằm trong openguard.sqlite; cả hai không đưa lên Git.
+  Mặc định chỉ máy này mở được trang phụ huynh. Có -Lan thì điện thoại và máy khác cùng Wi-Fi cũng mở được.
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File server\start_server.ps1 -Lan
 #>
+param([switch]$Lan)
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 Set-Location $repo
 $url = "https://localhost:8443"
+$bind = if ($Lan) { "0.0.0.0" } else { "127.0.0.1" }
 $python = Join-Path $repo ".venv\Scripts\python.exe"
 
 function Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
@@ -16,6 +21,7 @@ function Stop-Here([string]$text) { Write-Host "DỪNG: $text" -ForegroundColor 
 
 if (Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue) {
     Write-Host "Server đang chạy rồi. Mở $url" -ForegroundColor Green
+    if ($Lan) { Write-Host "Muốn mở bằng điện thoại: đóng cửa sổ server đang chạy, rồi chạy lại với -Lan." -ForegroundColor Yellow }
     Start-Process $url
     exit 0
 }
@@ -64,6 +70,14 @@ if (-not $parents) { Stop-Here "Không đọc được danh sách tài khoản p
 
 Step "Server đang chạy tại $url"
 Write-Host "Tên đăng nhập: $parents. Trình duyệt cảnh báo chứng chỉ vì đây là chứng chỉ tự ký của phòng lab: chọn tiếp tục."
+if ($Lan) {
+    $ips = @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress })
+    if ($ips) { Write-Host ("Trên điện thoại cùng Wi-Fi, mở: " + (($ips | ForEach-Object { "https://${_}:8443" }) -join " hoặc ")) -ForegroundColor Green }
+    else { Write-Host "Máy này chưa nối mạng nên điện thoại chưa vào được." -ForegroundColor Yellow }
+    if (-not (Get-NetFirewallRule -DisplayName "OpenGuardKids Dashboard LAN" -ErrorAction SilentlyContinue)) {
+        Write-Host "Điện thoại không vào được thì mở cổng tường lửa một lần, theo mục 'Dùng trên điện thoại' trong README." -ForegroundColor Yellow
+    }
+}
 Write-Host "GIỮ NGUYÊN cửa sổ này. Bấm Ctrl + C hoặc đóng cửa sổ là tắt server." -ForegroundColor Yellow
 Start-Job { Start-Sleep 4; Start-Process $using:url } | Out-Null
-& $python -m uvicorn server.main:create_app --factory --host 127.0.0.1 --port 8443 --ssl-certfile .lab-tls\server.pem --ssl-keyfile .lab-tls\server.key --log-level warning
+& $python -m uvicorn server.main:create_app --factory --host $bind --port 8443 --ssl-certfile .lab-tls\server.pem --ssl-keyfile .lab-tls\server.key --log-level warning
