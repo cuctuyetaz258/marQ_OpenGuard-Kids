@@ -155,7 +155,7 @@ class IPCBridge:
         self.lock = threading.Lock()
         # Service chỉ gửi mỗi thông báo MỘT lần, còn giao diện vẽ lại chậm hơn nhịp IPC.
         # Phải giữ lại ở đây cho tới khi giao diện lấy, nếu không sẽ mất thông báo.
-        self._notices: list[tuple[str, str]] = []
+        self._notices: list[tuple[str, str, str]] = []  # lý do, người đặt, mục bị chặn
         self._warnings: list[int] = []
         self._last_reason = ""
         self._lock_applied = False  # đã khóa máy, cần báo lại để service ghi sự kiện "locked"
@@ -168,10 +168,10 @@ class IPCBridge:
     def stop(self) -> None:
         self.stop_event.set()
 
-    def enqueue_request(self, req_type: str) -> str:
-        """Đưa yêu cầu ('more_time' hoặc 'wrong_block') vào hàng đợi gửi service."""
+    def enqueue_request(self, req_type: str, subject: str = "") -> str:
+        """Đưa yêu cầu ('more_time' hoặc 'wrong_block' kèm mục bị chặn) vào hàng đợi gửi service."""
         req_id = str(uuid.uuid4())
-        self.pending_requests.put({"request": req_type, "request_id": req_id})
+        self.pending_requests.put({"request": req_type, "request_id": req_id, "subject": subject})
         return req_id
 
     def _receive(self, reply: dict) -> None:
@@ -179,7 +179,7 @@ class IPCBridge:
         with self.lock:
             self.latest_status = reply
             if reason and reason != self._last_reason:
-                self._notices.append((reason, reply.get("author") or "hệ thống"))
+                self._notices.append((reason, reply.get("author") or "hệ thống", reply.get("subject") or ""))
             self._last_reason = reason
             self._warnings.extend(reply.get("warnings") or [])
 
@@ -200,7 +200,6 @@ class IPCBridge:
         view["notices"] = notices
         view["warnings"] = warnings
         view["queued"] = status.get("queued") or []
-        view["last_block"] = status.get("last_block") or ""
         return view
 
     def _read_authkey(self) -> bytes:
@@ -361,7 +360,7 @@ class ChildTrayUI:
         self._drawn = None  # dữ liệu đã vẽ, để chỉ vẽ lại khi có thay đổi
         self.tab = "rules"
         self._just_sent: dict[tuple, float] = {}  # yêu cầu vừa bấm, server chưa kịp phản ánh
-        self._last_block = ""
+        self._waiting: set[tuple] = set()  # (loại, mục) đang chờ phụ huynh trả lời
         self._audit_seen = None  # id mục nhật ký mới nhất trẻ đã xem, để đếm số tin mới
 
         self.root = tk.Tk()
@@ -414,7 +413,6 @@ class ChildTrayUI:
             return b
 
         self.more_button = add("Xin thêm 15 phút", self._ask_more_time, "left", (0, 6), bg=GREEN, fg="white", relief="flat")
-        self.wrong_button = add("Báo chặn nhầm", self._report_wrong, "left", (0, 6), bg=GREEN_LIGHT, fg=GREEN, relief="flat")
         add("Ứng dụng ghi nhận gì?", self.show_privacy_dialog, "right", 0, bg=CARD, fg=TEXT, relief="solid", bd=1)
         add("Khẩn cấp 111", self.show_emergency_dialog, "right", (0, 6), bg="#fff0ed", fg=RED, relief="flat")
 
@@ -521,8 +519,11 @@ class ChildTrayUI:
                 return
 
     # ------------------------------------------------------------ hộp thoại
-    def _popup(self, title: str, message: str, color: str = GREEN):
-        """Thông báo KHÔNG chặn: thời gian còn lại và cảnh báo vẫn cập nhật khi nó đang mở."""
+    def _popup(self, title: str, message: str, color: str = GREEN, blocked: str = ""):
+        """Thông báo KHÔNG chặn: thời gian còn lại và cảnh báo vẫn cập nhật khi nó đang mở.
+
+        ``blocked`` là trang hoặc ứng dụng vừa bị chặn: có thì cửa sổ thêm nút "Báo chặn nhầm" cho đúng mục đó.
+        """
         others = sum(w.winfo_class() == "Toplevel" for w in self.root.winfo_children())
         win = tk.Toplevel(self.root)
         win.title(title)
@@ -533,9 +534,17 @@ class ChildTrayUI:
         tk.Label(
             win, text=message, bg=CARD, fg=TEXT, font=("Segoe UI", 10), wraplength=380, justify="left", anchor="w"
         ).pack(fill="x", pady=(8, 14))
-        tk.Button(win, text="Em đã hiểu", bg=GREEN, fg="white", relief="flat", padx=16, pady=5, command=win.destroy).pack(
-            anchor="e"
+        row = tk.Frame(win, bg=CARD)
+        row.pack(fill="x")
+        tk.Button(row, text="Em đã hiểu", bg=GREEN, fg="white", relief="flat", padx=16, pady=5, command=win.destroy).pack(
+            side="right"
         )
+        if blocked:
+            busy = ("wrong_block", blocked.lower()) in self._waiting
+            tk.Button(
+                row, text="Đang chờ trả lời" if busy else "Báo chặn nhầm", state="disabled" if busy else "normal",
+                bg=GREEN_LIGHT, fg=GREEN, relief="flat", padx=12, pady=5, command=lambda: self._report_wrong(blocked, win),
+            ).pack(side="left")
         win.update_idletasks()
         x = (win.winfo_screenwidth() - win.winfo_reqwidth()) // 2
         y = 40 + (others % 3) * 210  # xếp dưới nhau để không che thông báo trước
@@ -548,11 +557,13 @@ class ChildTrayUI:
             self._mark_sent(("more_time", ""))
             self._popup("Đã ghi nhận yêu cầu", "Yêu cầu xin thêm giờ sẽ được gửi tới phụ huynh ngay khi máy có kết nối.")
 
-    def _report_wrong(self):
+    def _report_wrong(self, blocked: str, win: tk.Toplevel):
+        """Trẻ bấm trong cửa sổ báo chặn, nên báo đúng mục ghi trong cửa sổ đó."""
         if self.on_report_wrong_block:
-            self.on_report_wrong_block("Trang học tập bị chặn nhầm")
-            self._mark_sent(("wrong_block", self._last_block))
-            self._popup("Đã ghi nhận báo cáo", f"Phụ huynh sẽ xem lại việc chặn {self._last_block}.")
+            win.destroy()
+            self.on_report_wrong_block(blocked)
+            self._mark_sent(("wrong_block", blocked.lower()))
+            self._popup("Đã ghi nhận báo cáo", f"Phụ huynh sẽ xem lại việc chặn {blocked}.")
 
     def _mark_sent(self, key: tuple):
         self._just_sent[key] = time.monotonic()
@@ -563,15 +574,11 @@ class ChildTrayUI:
         waiting = {(kind, subject.lower()) for kind, subject in view.get("queued") or []}
         waiting |= {(r.get("type"), r.get("subject") or "") for r in requests if r.get("state") == "pending"}
         waiting |= {key for key, sent in self._just_sent.items() if time.monotonic() - sent < 25}
-        self._last_block = (view.get("last_block") or "").lower()
-        for button, key, text, enabled in (
-            (self.more_button, ("more_time", ""), "Xin thêm 15 phút", True),
-            (self.wrong_button, ("wrong_block", self._last_block), "Báo chặn nhầm", bool(self._last_block)),
-        ):
-            busy = key in waiting
-            button.configure(
-                text="Đang chờ trả lời" if busy else text, state="normal" if enabled and not busy else "disabled"
-            )
+        self._waiting = waiting
+        busy = ("more_time", "") in waiting
+        self.more_button.configure(
+            text="Đang chờ trả lời" if busy else "Xin thêm 15 phút", state="disabled" if busy else "normal"
+        )
 
     def show_privacy_dialog(self):
         """NT1: Hộp thoại minh bạch tách riêng."""
@@ -663,14 +670,14 @@ class ChildTrayUI:
     def _handle_notifications(self, view: dict):
         now = time.monotonic()
 
-        def show(title, message, color):
+        def show(title, message, color, blocked=""):
             if now - self._popup_times.get(message, float("-inf")) >= POPUP_REPEAT_SECONDS:
                 self._popup_times[message] = now
-                self._popup(title, message, color)
+                self._popup(title, message, color, blocked)
 
         # NT4: Thông báo lý do và tác giả khi có chặn mới
-        for reason, author in view.get("notices") or []:
-            show("Đã chặn theo quy tắc", f"{reason}\n\nNgười đặt quy tắc: {who(author)}", RED)
+        for reason, author, subject in view.get("notices") or []:
+            show("Đã chặn theo quy tắc", f"{reason}\n\nNgười đặt quy tắc: {who(author)}", RED, subject)
 
         # F1: Cảnh báo mốc thời gian 10/5/1/0 phút
         for w in view.get("warnings") or []:
@@ -778,7 +785,7 @@ def main():
     ui = ChildTrayUI(
         get_child_view=bridge.get_child_view,
         on_request_more_time=lambda _msg: bridge.enqueue_request("more_time"),
-        on_report_wrong_block=lambda _msg: bridge.enqueue_request("wrong_block"),
+        on_report_wrong_block=lambda subject: bridge.enqueue_request("wrong_block", subject),
         show_privacy_on_start=True,
         actions=actions,
     )

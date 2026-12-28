@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import threading
 import time
 import uuid
@@ -160,7 +161,12 @@ class Agent:
             if packet.get("request") in ("more_time", "extra_time", "wrong_block"):
                 key = str(uuid.UUID(packet["request_id"]))
                 kind = "wrong_block" if packet["request"] == "wrong_block" else "more_time"
-                subject = self.cache.get("last_block", {}).get("subject", "") if kind == "wrong_block" else ""
+                # Cửa sổ báo chặn gửi kèm đúng mục ghi trong đó; thiếu hoặc sai dạng thì lấy mục bị chặn gần nhất
+                subject = ""
+                if kind == "wrong_block":
+                    subject = packet.get("subject")
+                    if not isinstance(subject, str) or not re.fullmatch(r"[^\\/?#:*\"<>|\x00-\x1f]{1,180}", subject):
+                        subject = self.cache.get("last_block", {}).get("subject", "")
                 # Đang mất mạng mà bấm nhiều lần thì chỉ giữ một yêu cầu
                 duplicate = any((r["type"], r["subject"]) == (kind, subject) for _, _, r in self.cache.batch("requests"))
                 if not duplicate:
@@ -228,9 +234,8 @@ class Agent:
                 self.cache.put("block", None)
             result["report"] = self.cache.get("child_view", {})
             result["online"] = self.cache.get("online", False)
-            # Để tray biết yêu cầu nào đang chờ gửi, và thứ gì bị chặn gần nhất để báo nhầm
+            # Để tray biết yêu cầu nào đang chờ gửi
             result["queued"] = [[r["type"], r["subject"]] for _, _, r in self.cache.batch("requests")]
-            result["last_block"] = self.cache.get("last_block", {}).get("subject", "")
             return result
 
     def apply_command(self, command):

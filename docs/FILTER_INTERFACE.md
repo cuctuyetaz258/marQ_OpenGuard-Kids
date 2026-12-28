@@ -63,7 +63,7 @@ dns.stop(); apps.stop()
 }
 ```
 
-`can_report = true` → tray hiện nút **"Em nghĩ trang này bị chặn nhầm"**, gửi yêu cầu kèm `subject`.
+`can_report = true` → tray hiện nút **"Báo chặn nhầm"** trong cửa sổ báo chặn, gửi yêu cầu kèm `subject`.
 Chống làm phiền: cùng một trang chỉ báo 1 lần / 30 giây; truy vấn nền của trình duyệt tới máy chủ DoH không bật thông báo.
 
 ## 4. Sự kiện F3 bộ lọc phát ra

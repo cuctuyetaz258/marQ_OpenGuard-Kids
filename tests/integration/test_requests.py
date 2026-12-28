@@ -73,6 +73,15 @@ def test_different_wrong_blocks_are_separate(lab):
     assert sorted(r["subject"] for r in pending(lab)) == ["example.com", "example.org"]
 
 
+def test_wrong_block_reports_the_item_shown_in_the_window(lab):
+    block(lab, "example.com")          # bị chặn sau cùng
+    for subject in ("example.org", "https://example.org/bai-hoc", 5):
+        lab.desktop(request="wrong_block", request_id=uuid.uuid4().hex, subject=subject)
+    lab.agent.heartbeat()
+    # Đúng mục trong cửa sổ; giá trị sai dạng thì về mục bị chặn gần nhất
+    assert sorted(r["subject"] for r in pending(lab)) == ["example.com", "example.org"]
+
+
 @pytest.mark.parametrize("approved", [True, False])
 def test_wrong_block_answer_changes_the_real_filter(lab, approved):
     from filters.domain_filter import DomainFilter

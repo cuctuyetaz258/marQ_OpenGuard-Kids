@@ -41,12 +41,47 @@ def test_tray_keeps_one_shot_notices_until_shown():
     from agent.tray import IPCBridge
 
     bridge = IPCBridge()
-    bridge._receive({"reason": "Chặn A", "author": "Mẹ", "warnings": [600]})
+    bridge._receive({"reason": "Chặn A", "author": "Mẹ", "subject": "tiktok.com", "warnings": [600]})
     bridge._receive({"reason": "", "warnings": []})      # nhịp IPC sau, giao diện chưa kịp vẽ
     view = bridge.get_child_view()
-    assert view["notices"] == [("Chặn A", "Mẹ")] and view["warnings"] == [600]
+    assert view["notices"] == [("Chặn A", "Mẹ", "tiktok.com")] and view["warnings"] == [600]
     view = bridge.get_child_view()
     assert view["notices"] == [] and view["warnings"] == []
+
+
+def test_wrong_block_button_is_only_in_the_block_window():
+    tk = pytest.importorskip("tkinter")
+    from agent.tray import ChildTrayUI
+
+    def buttons(widget):
+        found = [widget] if widget.winfo_class() == "Button" else []
+        return found + [b for w in widget.winfo_children() for b in buttons(w)]
+
+    def windows():
+        return [w for w in ui.root.winfo_children() if w.winfo_class() == "Toplevel"]
+
+    view, sent = {}, []
+    try:
+        ui = ChildTrayUI(lambda: view, on_report_wrong_block=sent.append, show_privacy_on_start=False, auto_refresh_ms=0)
+    except tk.TclError:
+        pytest.skip("Không có màn hình để mở cửa sổ")
+    try:
+        ui.root.withdraw()
+        assert "Báo chặn nhầm" not in [b["text"] for b in buttons(ui.root)]
+        view = {"notices": [("Trang tiktok.com bị chặn", "Mẹ", "tiktok.com"), ("Trang example.org bị chặn", "Mẹ", "example.org"),
+                            ("Hết giờ", "Mẹ", "")]}
+        ui.refresh()
+        view = {}
+        first, second, no_subject = windows()
+        assert "Báo chặn nhầm" not in [b["text"] for b in buttons(no_subject)]   # hết giờ không phải là chặn nhầm
+        next(b for b in buttons(first) if b["text"] == "Báo chặn nhầm").invoke()
+        assert sent == ["tiktok.com"]             # đúng mục trong cửa sổ, không phải mục bị chặn sau cùng
+        assert not first.winfo_exists()
+        ui._popup("Đã chặn theo quy tắc", "Bị chặn lần nữa", blocked="tiktok.com")
+        again = next(b for b in buttons(windows()[-1]) if b["text"] == "Đang chờ trả lời")
+        assert again["state"] == "disabled"       # đang chờ phụ huynh thì không gửi trùng
+    finally:
+        ui.root.destroy()
 
 
 def test_tray_thread_survives_missing_key(tmp_path):
