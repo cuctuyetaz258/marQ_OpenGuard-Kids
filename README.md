@@ -2,7 +2,7 @@
 
 Đồ án Mạng máy tính HCMUS: giới hạn thời gian sử dụng Windows, lọc ứng dụng/tên miền và minh bạch quy tắc với trẻ. Bản tích hợp dành cho **máy/ tài khoản thử nghiệm được đồng ý**, không dùng dữ liệu thật của trẻ em.
 
-> **Video demo:** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg)
+> **Video demo:** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=YyTKSg6P4JI)
 
 | Thành viên | Phần phụ trách |
 |---|---|
@@ -30,7 +30,7 @@
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | Bảng dữ liệu – mục đích – thời hạn – người xem (kèm bản cho trẻ [`docs/PRIVACY_CHILD.md`](docs/PRIVACY_CHILD.md)) |
 | [`docs/THREATMODEL.md`](docs/THREATMODEL.md) | Phân tích 20 mối đe dọa STRIDE và checklist ASVS |
 | [`docs/AI_USAGE.md`](docs/AI_USAGE.md) | Khai báo sử dụng công cụ AI và cách kiểm chứng |
-| [`demo/`](demo/README.md) | Video demo [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg), kịch bản demo và công cụ chạy thử không cần cài đặt |
+| [`demo/`](demo/README.md) | Video demo [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=YyTKSg6P4JI), kịch bản demo và công cụ chạy thử không cần cài đặt |
 | `README.md` | Hướng dẫn cài đặt trong 15 phút trên Windows sạch và tài khoản demo |
 
 ## Cài đặt từng bước (Windows 10/11, mục tiêu ≤ 15 phút)
@@ -173,4 +173,4 @@ Bộ kiểm thử gồm **148 unit test** và **61 test tích hợp** (vượt y
 
 - [Đối chiếu với yêu cầu của đề](docs/IMPLEMENTATION_STATUS.md) · [Báo cáo kỹ thuật mạng](docs/BaoCaoKyThuatMang.pdf)
 - [Giao thức](docs/PROTOCOL.md) · [Quyền riêng tư](docs/PRIVACY.md) · [Dành cho trẻ](docs/PRIVACY_CHILD.md) · [Mô hình đe dọa](docs/THREATMODEL.md)
-- [Agent](agent/README.md) · [Khai báo sử dụng AI](docs/AI_USAGE.md) · [Video demo (YouTube)](https://www.youtube.com/watch?v=_vqtxAW02Lg)
+- [Agent](agent/README.md) · [Khai báo sử dụng AI](docs/AI_USAGE.md) · [Video demo (YouTube)](https://www.youtube.com/watch?v=YyTKSg6P4JI)

@@ -1,6 +1,6 @@
 # Demo sản phẩm (5–7 phút)
 
-- **Video demo (YouTube):** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg)
+- **Video demo (YouTube):** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=YyTKSg6P4JI)
 
 Video được quay trên môi trường thử nghiệm dùng tài khoản Standard User và dữ liệu giả lập (bản tệp cục bộ đặt tại `demo/video.mp4` khi nộp gói ngoại tuyến).
 
