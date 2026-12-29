@@ -52,7 +52,7 @@ Mục "Có thì tốt" chưa làm: thưởng giờ theo nhiệm vụ, nhắc ngh
 |---|---|
 | `BaoCaoKyThuatMang.pdf` (M1–M6) | Đủ sáu mục; đã đo rút mạng giữa hai máy; Safe Mode/USB chưa thử |
 | Báo cáo Word 20–30 trang và tỷ lệ đóng góp | Đã chốt [BaoCao.docx](BaoCao.docx) (**29 trang**, đã cập nhật Mục lục và đồng bộ với PDF); nhóm xác nhận tỷ lệ đóng góp thực tế |
-| `demo/video.mp4` 5–7 phút | **Chưa có** |
+| `demo/video.mp4` 5–7 phút | Đã có — [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg) |
 | README cài trong 15 phút trên máy sạch | Chưa bấm giờ trên máy ảo Windows sạch |
 | `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md` | Có; `AI_USAGE.md` cần cả nhóm xác nhận |
 | Tối thiểu 15 unit test, 5 integration test | Đạt trên bản tích hợp: **208/209** (148 unit + 61 integration; 61/61 integration đạt, 1 unit test chữ ký Cloudflare WARP phụ thuộc phiên bản cài cục bộ) |

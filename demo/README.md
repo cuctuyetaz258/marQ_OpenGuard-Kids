@@ -1,6 +1,8 @@
 # Demo sản phẩm (5–7 phút)
 
-Tệp video demo của nhóm được đặt tại `demo/video.mp4` (thời lượng 5–7 phút, có thuyết minh hoặc phụ đề tiếng Việt), quay trên môi trường thử nghiệm dùng tài khoản Standard User và dữ liệu giả lập.
+- **Video demo (YouTube):** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg)
+
+Video được quay trên môi trường thử nghiệm dùng tài khoản Standard User và dữ liệu giả lập (bản tệp cục bộ đặt tại `demo/video.mp4` khi nộp gói ngoại tuyến).
 
 ## Kịch bản demo
 
