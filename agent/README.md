@@ -18,7 +18,7 @@ Nếu trẻ đã đăng nhập khi cài, trình cài yêu cầu Windows mở kha
 
 Nếu Windows đã đăng ký service nhưng không khởi động được, xem **Event Viewer → Windows Logs → Application → Python Service**. Lỗi 1053 kèm lỗi thiếu mô-đun servicemanager có thể xuất hiện khi host pythonservice.exe không tìm thấy thư viện của môi trường ảo. Bộ cài đặt tệp [pythonservice._pth](scripts/pythonservice._pth) cạnh host để khai báo các thư mục của bản Python riêng.
 
-Nếu đã ghép thành công, service đang dừng và chưa có hai tác vụ, có thể tiếp tục bước 4–5 từ repo trong PowerShell quản trị. Giữ nguyên tài khoản và địa chỉ server lúc ghép. Ví dụ cho phiên nghiệm thu TV1 dùng cổng 8444.
+Nếu đã ghép thành công, service đang dừng và chưa có hai tác vụ, có thể tiếp tục bước 4–5 từ repo trong PowerShell quản trị. Giữ nguyên tài khoản và địa chỉ server lúc ghép. Ví dụ cho phiên nghiệm thu dùng cổng 8444.
 
 ~~~powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File agent\scripts\install.ps1 -Resume -ChildAccount ChildLab -Server https://localhost:8444

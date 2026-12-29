@@ -2,7 +2,7 @@
 
 Nghiệm thu trên Windows 11: cài bản hoàn chỉnh, trẻ là tài khoản Standard User, server và agent cùng một máy. Bằng chứng ở `tests/evidence/nghiem_thu/`.
 
-**Cập nhật ngày 29/12/2026.** Bảng tổng hợp dùng minh chứng của nhóm ngày 26/12 và [nghiệm thu TV1 ngày 28](../tests/evidence/windows_20261228.md) và [29/12](../tests/evidence/windows_20261229.md). Mã local TV1 đã được tích hợp lên nền `origin/main` (`2fbfc70`), giữ đủ xuất PDF/CSV, `-Lan`, nút Báo chặn nhầm trong cửa sổ chặn và toàn bộ bản sửa F1/F3/F5/NT6.
+**Cập nhật ngày 29/12/2026.** Bảng dùng minh chứng ngày 26/12 và biên bản nghiệm thu [ngày 28](../tests/evidence/windows_20261228.md) và [29/12](../tests/evidence/windows_20261229.md).
 
 **Đạt**: đã chạy thật và có bằng chứng. **Một phần**: chạy được nhưng còn hở. **Chưa có**: chưa làm. **Chưa thử**: có mã nhưng chưa kiểm tra trên máy thật.
 
@@ -15,7 +15,7 @@ Nghiệm thu trên Windows 11: cài bản hoàn chỉnh, trẻ là tài khoản 
 | NT3 Trẻ có tiếng nói | Đạt | `nt3_da_ghi_nhan.png`, `ph_yeu_cau.png`, `tre_tra_loi.png` |
 | NT4 Giải thích khi chặn | Đạt | `f2_thong_bao_chan_2.png` |
 | NT5 Minh bạch hai chiều | Đạt | `tre_hom_nay.png`, `tre_quy_tac.png` |
-| NT6 An toàn được ưu tiên | Một phần | Miễn chặn miền khẩn cấp (5/5), nút Khẩn cấp 111 và hoãn khóa 300s khi `Phone Link` ở phía trước. Bản sửa TV1 bổ sung `IAudioVolumeDuckNotification` + `Hands-Free HF` (45/45 test qua), nhưng [đo NT6 v3 ngày 29/12](../tests/evidence/nt6_v3_1608_20261229.jpg) cho thấy trên iPhone + *Intel SST Bluetooth Audio* (offload tầng nhân), cả 5 kênh API người dùng đều không đổi. |
+| NT6 An toàn được ưu tiên | Một phần | Miễn chặn miền khẩn cấp (5/5), nút Khẩn cấp 111 và hoãn khóa 300s khi `Phone Link` ở phía trước. Đã bổ sung `IAudioVolumeDuckNotification` + `Hands-Free HF` (45/45 test qua), nhưng [đo NT6 v3 ngày 29/12](../tests/evidence/nt6_v3_1608_20261229.jpg) cho thấy trên iPhone + *Intel SST Bluetooth Audio* (offload tầng nhân), cả 5 kênh API người dùng đều không đổi. |
 
 ## Chức năng
 
@@ -36,7 +36,7 @@ Nghiệm thu trên Windows 11: cài bản hoàn chỉnh, trẻ là tài khoản 
 | F2 Đổi DNS sang 8.8.8.8 | Nên có | Đạt | `m3_dns_thu_cong.txt` |
 | F3 Sự kiện, biểu đồ, top 10, màn hình của trẻ | Bắt buộc | Đạt | `ph_bao_cao.png`, `tre_hom_nay.png` |
 | F3 Lưu 90 ngày, xóa toàn bộ | Bắt buộc | Đạt trong test tự động và phiên lab giao diện `F3-Test` (29/12) | [Đã sửa lỗi hồi lại 73s và nghiệm thu giao diện 8445](../tests/evidence/f3_ui_after_20261229.csv) (gồm thiết bị ngoại tuyến nối lại, không hồi dữ liệu cũ) |
-| F3 Xuất báo cáo tuần PDF/CSV | Nên có | Đạt | Đã tích hợp từ nhánh chính; 2 test tích hợp xuất CSV và phân quyền gia đình qua trên bản hợp nhất |
+| F3 Xuất báo cáo tuần PDF/CSV | Nên có | Đạt | 2 test tích hợp xuất CSV và phân quyền gia đình đều đạt |
 | F4 Nhiều trẻ, nhiều thiết bị | Bắt buộc | Đạt trong test tự động | |
 | F4 Luật ≤ 60 giây, lệnh khẩn ≤ 5 giây | Bắt buộc | Đạt | Đổi luật p95 = 11,94s; mở khóa→ACK p95 = 2,54s; bổ sung 90 mẫu WSS mô phỏng p95 = 1,52–1,60s; log Windows khóa 2,64s, cộng giờ 0,39–0,46s |
 | F4 Phiên bản, HMAC, nhật ký kiểm toán | Bắt buộc | Đạt | `ph_lich_su_tat_ca.png`, `childlab_history_20261229.png` |

@@ -1,6 +1,6 @@
-# Giao thức tích hợp TV1 – TV2 – TV3
+# Giao thức giữa agent, bộ lọc và server
 
-Đây là đặc tả theo mã tích hợp hiện tại, thay cho bản đề xuất riêng của TV2.
+Đây là đặc tả theo mã nguồn hiện tại.
 
 | API | Giao thức |
 |---|---|
@@ -26,7 +26,7 @@
 
 ## Policy
 
-`id` = `policy_id`, `author` = `set_by`; thêm version, weekday_minutes, weekend_minutes, slots (7 chuỗi 48 ký tự 0/1, T2 đến CN), reason, expires_at (Unix seconds), server_host cùng các thuộc tính TV2 trong sample_policy.json. Server ký toàn bộ object policy bằng HMAC-SHA256 với secret theo từng thiết bị, JSON UTF-8 sort_keys=True, separators=(",",":"), ensure_ascii=False. Chữ ký hex. Agent chỉ áp dụng luật đã xác minh, tải lại trước khi hết hạn; khi hết hiệu lực hoặc bản lưu trên máy bị sửa, cả DNS, ứng dụng và quota quay về quy tắc mặc định an toàn (2 giờ ngày thường, 3 giờ cuối tuần), rồi tải lại ở nhịp sau.
+`id` = `policy_id`, `author` = `set_by`; thêm version, weekday_minutes, weekend_minutes, slots (7 chuỗi 48 ký tự 0/1, T2 đến CN), reason, expires_at (Unix seconds), server_host cùng các thuộc tính của bộ lọc trong sample_policy.json. Server ký toàn bộ object policy bằng HMAC-SHA256 với secret theo từng thiết bị, JSON UTF-8 sort_keys=True, separators=(",",":"), ensure_ascii=False. Chữ ký hex. Agent chỉ áp dụng luật đã xác minh, tải lại trước khi hết hạn; khi hết hiệu lực hoặc bản lưu trên máy bị sửa, cả DNS, ứng dụng và quota quay về quy tắc mặc định an toàn (2 giờ ngày thường, 3 giờ cuối tuần), rồi tải lại ở nhịp sau.
 
 ## Event
 
@@ -54,4 +54,4 @@ Agent đọc `used_seconds` và `generation` cùng lúc. Khi phiên bản gửi 
 
 Ví dụ {id, type: "add_time", minutes: 15, issued_at: Unix seconds, generation, hmac}. HMAC ký JSON object đầy đủ ngoại trừ trường hmac. Client lưu ID đã xử lý trước khi gửi ACK. Heartbeat là fallback; WSS là luồng ưu tiên. Lệnh unlock bỏ yêu cầu khóa của phụ huynh, không vượt qua đăng nhập Windows hoặc lịch/quota khác.
 
-Không có yêu cầu upload dữ liệu nhạy cảm khác. Các trường alias được giữ để tương thích TV1/TV2.
+Không có yêu cầu upload dữ liệu nhạy cảm khác. Các trường alias được giữ để tương thích giữa agent và bộ lọc.

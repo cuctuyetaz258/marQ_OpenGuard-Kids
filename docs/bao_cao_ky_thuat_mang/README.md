@@ -4,29 +4,29 @@ Bản PDF đã biên dịch: [`../BaoCaoKyThuatMang.pdf`](../BaoCaoKyThuatMang.p
 
 ## Cấu trúc
 
-| Tệp | Nội dung | Phụ trách |
-|---|---|---|
-| `main.tex` | Trang bìa, mục lục, danh sách các phần | Cả nhóm (điền tên, MSSV ở trang bìa) |
-| `preamble.tex` | Gói lệnh, định dạng chung | Thường không cần sửa |
-| `sections/tom_tat.tex` | Tóm tắt kết quả chính | TV2 (cập nhật khi có số liệu mới) |
-| `sections/m1.tex` | M1. Luồng gói tin | TV2 |
-| `sections/m2.tex` | M2. So sánh phương án lọc | TV2 |
-| `sections/m3.tex` | M3. Kỹ thuật vượt rào | TV2; TV1 bổ sung 3.2.7 sau khi có Windows Service |
-| `sections/m4.tex` | M4. Độ chính xác, hiệu năng | 4.1–4.3: TV2 · dòng "Toàn bộ agent": TV1 · 4.4: TV3 + TV1 |
-| `sections/m5.tex` | M5. Chịu lỗi | 5.1: TV2 · 5.2: TV1 + TV3 |
-| `sections/m6.tex` | M6. Đồng bộ thời gian | TV1 (so giờ với server: TV3) |
-| `figures/` | Sơ đồ M1 (`m1_luong_dns.tex` là nguồn TikZ, `.pdf` là bản đã dựng) | TV2 |
+| Tệp | Nội dung |
+|---|---|
+| `main.tex` | Trang bìa, mục lục, danh sách các phần |
+| `preamble.tex` | Gói lệnh, định dạng chung |
+| `sections/tom_tat.tex` | Tóm tắt kết quả chính |
+| `sections/m1.tex` | M1. Luồng gói tin |
+| `sections/m2.tex` | M2. So sánh phương án lọc |
+| `sections/m3.tex` | M3. Kỹ thuật vượt rào |
+| `sections/m4.tex` | M4. Độ chính xác, hiệu năng |
+| `sections/m5.tex` | M5. Chịu lỗi |
+| `sections/m6.tex` | M6. Đồng bộ thời gian |
+| `figures/` | Sơ đồ M1 (`m1_luong_dns.tex` là nguồn TikZ, `.pdf` là bản đã dựng) |
 
 Ảnh bằng chứng để ở `tests/evidence/` của kho mã và chèn bằng
 `\includegraphics{tests/evidence/ten_anh.png}`.
 
 ## Cách điền số liệu
 
-Ô chưa có số liệu được viết bằng lệnh `\cho{TV1}`, khi in ra thành chữ nghiêng *Chờ TV1*.
+Ô chưa có số liệu được viết bằng lệnh `\cho{số đo}`, khi in ra thành chữ nghiêng *Chờ số đo*.
 Khi có số, thay cả lệnh bằng con số. Ví dụ trong `sections/m4.tex`:
 
 ```latex
-Toàn bộ agent, lúc rảnh & 30 & \cho{TV1} & \cho{TV1} & \cho{TV1} & \cho{TV1} \\
+Toàn bộ agent, lúc rảnh & 30 & \cho{số đo} & \cho{số đo} & \cho{số đo} & \cho{số đo} \\
 ```
 
 thành

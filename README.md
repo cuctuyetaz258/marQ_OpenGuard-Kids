@@ -8,6 +8,13 @@
 | Dương Huệ Mẫn (25122010) | `agent/filters/`: DNS proxy cục bộ, danh mục phân loại, chặn ứng dụng, chống vượt rào, mô hình đe dọa |
 | Nguyễn Thị Ánh Tuyết (25122048) | `agent/`: Windows Service, tính giờ, hạn mức, đồng bộ, chống chỉnh giờ, phân quyền, script cài/gỡ |
 
+## Phạm vi sử dụng hợp pháp
+
+- Chỉ cài trên máy do phụ huynh hoặc người giám hộ quản lý, cho trẻ mình chăm sóc, và nói trước cho trẻ biết.
+- Không cài lên máy của người lớn khác (vợ, chồng, đồng nghiệp...) để theo dõi họ.
+- Phần mềm không có chế độ ẩn: biểu tượng khay luôn hiện khi đang ghi nhận; không hiện được thì tự dừng.
+- Không ghi phím gõ, ảnh màn hình, nội dung tin nhắn hay địa chỉ trang đầy đủ. Xem [Quyền riêng tư](docs/PRIVACY.md).
+
 ## Cấu trúc sản phẩm nộp
 
 | Thư mục / tệp | Nội dung |
@@ -19,7 +26,7 @@
 | [`docs/BaoCao.docx`](docs/BaoCao.docx) | Báo cáo chính của đồ án (29 trang), gồm phân công và tự đánh giá |
 | [`docs/BaoCaoKyThuatMang.pdf`](docs/BaoCaoKyThuatMang.pdf) | Phụ lục kỹ thuật hệ thống và mạng M1–M6 |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | Bảng dữ liệu – mục đích – thời hạn – người xem (kèm bản cho trẻ [`docs/PRIVACY_CHILD.md`](docs/PRIVACY_CHILD.md)) |
-| [`docs/THREATMODEL.md`](docs/THREATMODEL.md) | Phân tích 14 mối đe dọa STRIDE và checklist ASVS |
+| [`docs/THREATMODEL.md`](docs/THREATMODEL.md) | Phân tích 20 mối đe dọa STRIDE và checklist ASVS |
 | [`docs/AI_USAGE.md`](docs/AI_USAGE.md) | Khai báo sử dụng công cụ AI và cách kiểm chứng |
 | [`demo/`](demo/README.md) | Kịch bản demo 5–7 phút (`demo/video.mp4`) và công cụ chạy thử không cần cài đặt |
 | `README.md` | Hướng dẫn cài đặt trong 15 phút trên Windows sạch và tài khoản demo |

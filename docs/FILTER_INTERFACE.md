@@ -1,10 +1,10 @@
-# Giao tiếp giữa bộ lọc (TV2) với agent (TV1) và server (TV3)
+# Giao tiếp giữa bộ lọc với agent và server
 
 Tài liệu này là "hợp đồng" để ba phần nối được với nhau. Mã nguồn: [agent/filters](../agent/filters/).
 
-## 1. Trường chính sách bộ lọc cần (TV3 phát, TV1 chuyển vào)
+## 1. Trường chính sách bộ lọc cần (server phát, agent chuyển vào)
 
-TV3 thêm các trường sau vào chính sách gửi cho agent (có thể nằm trong khối `filter` của chính sách tổng). Thiếu trường nào thì bộ lọc dùng giá trị mặc định cho trẻ 6–11 tuổi.
+Server thêm các trường sau vào chính sách gửi cho agent (có thể nằm trong khối `filter` của chính sách tổng). Thiếu trường nào thì bộ lọc dùng giá trị mặc định cho trẻ 6–11 tuổi.
 
 | Trường | Kiểu | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Mặc định 6–11 tuổi: giáo dục ✅, giải trí ✅ (kèm SafeSearch),
 
 Lấy SHA-256 của một ứng dụng để phụ huynh nhập: `python -m agent.filters.app_control --hash "đường_dẫn.exe"`.
 
-## 2. TV1 gọi bộ lọc như thế nào
+## 2. Agent gọi bộ lọc như thế nào
 
 ```python
 from agent.filters.policy import FilterPolicy
@@ -43,9 +43,9 @@ dns.update_policy(new_policy); apps.update_policy(new_policy)
 dns.stop(); apps.stop()
 ```
 
-- `notice_sink(BlockNotice)` được gọi trong luồng của bộ lọc → TV1 nên đẩy vào hàng đợi rồi hiển thị ở tray (named pipe / HTTP 127.0.0.1).
-- `event_sink(dict)` nhận sự kiện F3 → TV1 ghi vào SQLite cục bộ, gửi theo lô có idempotency key.
-- Hai hàm này **không được ném lỗi làm hỏng DNS**: bộ lọc đã bọc `try/except`, nhưng TV1 nên trả về nhanh.
+- `notice_sink(BlockNotice)` được gọi trong luồng của bộ lọc → agent nên đẩy vào hàng đợi rồi hiển thị ở tray (named pipe / HTTP 127.0.0.1).
+- `event_sink(dict)` nhận sự kiện F3 → agent ghi vào SQLite cục bộ, gửi theo lô có idempotency key.
+- Hai hàm này **không được ném lỗi làm hỏng DNS**: bộ lọc đã bọc `try/except`, nhưng agent nên trả về nhanh.
 
 ## 3. `BlockNotice` — lý do chặn gửi cho giao diện trẻ
 
@@ -80,4 +80,4 @@ Chống làm phiền: cùng một trang chỉ báo 1 lần / 30 giây; truy vấ
 
 ## 5. Chính sách hết hạn khi mất mạng
 
-Bộ lọc không tự quyết fail-open/fail-closed: nó áp dụng đúng chính sách TV1 đưa vào. Đề xuất của TV2 cho cả nhóm: khi quá N = 7 ngày không đồng bộ, TV1 chuyển sang `default_policy()` (an toàn mặc định cho 6–11 tuổi) chứ **không** mở hết (fail-open) và **không** chặn hết (fail-closed) — danh sách miễn chặn luôn hoạt động trong mọi trường hợp.
+Bộ lọc không tự quyết fail-open/fail-closed: nó áp dụng đúng chính sách agent đưa vào. Khi quá N = 7 ngày không đồng bộ, agent chuyển sang `default_policy()` (an toàn mặc định cho 6–11 tuổi) chứ **không** mở hết (fail-open) và **không** chặn hết (fail-closed) — danh sách miễn chặn luôn hoạt động trong mọi trường hợp.
