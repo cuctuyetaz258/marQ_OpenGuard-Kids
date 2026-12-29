@@ -1,6 +1,6 @@
 r"""Chạy riêng phiên nghiệm thu TV1 khi cổng 8443 đã có server demo.
 
-Từ thư mục dự án: .\.venv\Scripts\python.exe -B tests/network/start_tv1_lab.py
+Từ thư mục dự án: .\.venv\Scripts\python.exe -B tests/network/start_windows_lab.py
 Để khởi động lại, dùng cùng lệnh. Chỉ lắng nghe trên loopback.
 """
 import os

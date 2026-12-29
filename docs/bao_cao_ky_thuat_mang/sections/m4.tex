@@ -120,7 +120,7 @@ Toàn bộ agent, cao điểm 553 truy vấn/s & 30 & 6,52 & 15,00 & 74,6 & 75,1
 
 \textbf{Đợt đo độc lập trên máy 20 luồng logic} (tài khoản trẻ đang ngắt phiên, 30 mẫu × 3 tiến trình, cộng CPU rồi chia 20, cộng RAM theo từng tiến trình; tải phát 8 luồng truy vấn PTR cục bộ vào \nolinkurl{127.0.0.1:15353}, đạt 7.635 phản hồi \nolinkurl{NXDOMAIN} / 0 lỗi, trung bình 239,67 truy vấn/s): lúc rảnh CPU trung bình \textbf{0,32\%} (max 0,52\%), RAM trung bình \textbf{41,53 MiB} (max 41,98 MiB); khi có tải CPU trung bình \textbf{1,09\%} (max 1,78\%), RAM trung bình \textbf{42,77 MiB} (max 43,12 MiB). Do khác số luồng CPU và loại tải (PTR cục bộ không chuyển tiếp ra ngoài), hai đợt đo được giữ độc lập.
 
-Số liệu thô: \nolinkurl{filter_resources_raw.csv}, \nolinkurl{nghiem_thu/m4_tai_nguyen_agent.csv}, \nolinkurl{tv1_m43_idle_20261229.csv}, \nolinkurl{tv1_m43_peak_20261229.csv}.
+Số liệu thô: \nolinkurl{filter_resources_raw.csv}, \nolinkurl{nghiem_thu/m4_tai_nguyen_agent.csv}, \nolinkurl{m43_idle_20261229.csv}, \nolinkurl{m43_peak_20261229.csv}.
 
 \subsection{4.4. Độ trễ áp dụng chính sách từ Dashboard}
 
@@ -165,4 +165,4 @@ Cộng 15 phút trên Windows thật & Server tạo lệnh → Agent ghi \nolink
 
 Các số đo trên dùng mốc log nội bộ trên cùng máy, chưa gồm độ trễ mạng Internet và độ trễ hiển thị khung hình trên màn hình trẻ.
 
-Số liệu thô: \nolinkurl{nghiem_thu/m4_do_tre_chinh_sach.csv}, \nolinkurl{tv1_wss_loopback_20261227.csv}, \nolinkurl{tv1_m44_lock_20261229.csv}, \nolinkurl{tv1_m44_add_time_20261229.csv}.
+Số liệu thô: \nolinkurl{nghiem_thu/m4_do_tre_chinh_sach.csv}, \nolinkurl{wss_loopback_20261227.csv}, \nolinkurl{m44_lock_20261229.csv}, \nolinkurl{m44_add_time_20261229.csv}.

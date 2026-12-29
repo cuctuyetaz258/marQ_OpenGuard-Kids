@@ -4,9 +4,25 @@
 
 | Thành viên | Phần phụ trách |
 |---|---|
-| TV1 | `agent/`: Windows Service, biểu tượng khay, tính giờ, đồng bộ |
-| TV2 | `agent/filters/`: lọc DNS, chặn ứng dụng; báo cáo kỹ thuật mạng |
-| TV3 | `server/`, `dashboard/`: máy chủ và trang phụ huynh |
+| Huỳnh Giang Nhật Khang (25122009) | `dashboard/`, `server/`, `agent/tray.py`: trang phụ huynh, API, giao diện trẻ, tài liệu quyền riêng tư |
+| Dương Huệ Mẫn (25122010) | `agent/filters/`: DNS proxy cục bộ, danh mục phân loại, chặn ứng dụng, chống vượt rào, mô hình đe dọa |
+| Nguyễn Thị Ánh Tuyết (25122048) | `agent/`: Windows Service, tính giờ, hạn mức, đồng bộ, chống chỉnh giờ, phân quyền, script cài/gỡ |
+
+## Cấu trúc sản phẩm nộp
+
+| Thư mục / tệp | Nội dung |
+|---|---|
+| [`agent/`](agent/README.md) | Mã nguồn Windows Service, ứng dụng khay, bộ lọc DNS/ứng dụng, `requirements.txt`, script cài/gỡ |
+| [`server/`](server/migrations/README.md) | Máy chủ FastAPI + SQLAlchemy (SQLite WAL), migration, `seed.py` tạo tài khoản mẫu |
+| [`dashboard/`](dashboard/parent/README.md) | Giao diện web phụ huynh (dùng được trên điện thoại qua `-Lan`) và màn hình minh bạch cho trẻ |
+| [`tests/`](tests/) | 148 unit test + 61 kịch bản tích hợp, kịch bản đo mạng và bằng chứng (`tests/evidence/`) |
+| [`docs/BaoCao.docx`](docs/BaoCao.docx) | Báo cáo chính của đồ án (29 trang), gồm phân công và tự đánh giá |
+| [`docs/BaoCaoKyThuatMang.pdf`](docs/BaoCaoKyThuatMang.pdf) | Phụ lục kỹ thuật hệ thống và mạng M1–M6 |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Bảng dữ liệu – mục đích – thời hạn – người xem (kèm bản cho trẻ [`docs/PRIVACY_CHILD.md`](docs/PRIVACY_CHILD.md)) |
+| [`docs/THREATMODEL.md`](docs/THREATMODEL.md) | Phân tích 14 mối đe dọa STRIDE và checklist ASVS |
+| [`docs/AI_USAGE.md`](docs/AI_USAGE.md) | Khai báo sử dụng công cụ AI và cách kiểm chứng |
+| [`demo/`](demo/README.md) | Kịch bản demo 5–7 phút (`demo/video.mp4`) và công cụ chạy thử không cần cài đặt |
+| `README.md` | Hướng dẫn cài đặt trong 15 phút trên Windows sạch và tài khoản demo |
 
 ## Cài đặt từng bước (Windows 10/11, mục tiêu ≤ 15 phút)
 
@@ -30,9 +46,13 @@ Mặc định Server và Agent chạy trên cùng một máy thử nghiệm Wind
 ### Bước 2 — Khởi động Server & tạo dữ liệu mẫu trên trang phụ huynh
 1. Mở thư mục dự án bằng tài khoản **Administrator**, bấm đúp **`1_BAT_SERVER.bat`**.
    - Nếu Windows hiện *"Windows protected your PC"*, chọn **More info → Run anyway**.
-2. Ở lần chạy đầu tiên, cửa sổ sẽ tự tạo môi trường ảo `.venv`, sinh chứng chỉ TLS cục bộ trong `.lab-tls/` và yêu cầu tạo tài khoản phụ huynh:
-   - Nhập tên đăng nhập không dấu (ví dụ `me_lan`).
-   - Đặt mật khẩu phụ huynh từ **10 ký tự trở lên** (khi gõ mật khẩu sẽ ẩn ký tự).
+2. Ở lần chạy đầu tiên, cửa sổ sẽ tự tạo môi trường ảo `.venv`, sinh chứng chỉ TLS cục bộ trong `.lab-tls/` và chạy `server/seed.py` để tạo tài khoản phụ huynh demo:
+   - **Tài khoản demo mặc định:** bấm `Enter` để dùng tên đăng nhập **`parent`** (hoặc tự đặt tên không dấu bất kỳ, ví dụ `me_lan`).
+   - **Mật khẩu demo:** nhập mật khẩu từ **10 ký tự trở lên** (ví dụ `OpenGuardDemo2026!`; khi gõ sẽ ẩn ký tự). Hệ thống **không hardcode mật khẩu** trong mã nguồn và lưu bằng băm `scrypt` theo yêu cầu bảo mật F5.
+   - Nếu cần tạo thêm tài khoản phụ huynh bằng dòng lệnh:
+     ```powershell
+     .\.venv\Scripts\python.exe -m server.seed parent
+     ```
 3. Trình duyệt tự mở **`https://localhost:8443`** (cảnh báo chứng chỉ tự ký → chọn **Advanced / Tiếp tục**). **Giữ nguyên cửa sổ server mở** trong suốt quá trình cài và sử dụng.
 4. Đăng nhập trang phụ huynh, tạo hồ sơ thử nghiệm:
    - Nhập tên giả cho trẻ (ví dụ `BeAn`) → bấm **Thêm trẻ**.
@@ -129,6 +149,8 @@ Làm bước 1–3, rồi mở PowerShell tại thư mục dự án và nhập m
 ```
 
 ## Kiểm thử
+
+Bộ kiểm thử gồm **148 unit test** và **61 test tích hợp** (vượt yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp). Ảnh chụp kết quả chạy kèm tại [`tests/evidence/nghiem_thu/pytest_result.png`](tests/evidence/nghiem_thu/pytest_result.png).
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pytest httpx

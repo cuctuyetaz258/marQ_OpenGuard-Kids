@@ -16,15 +16,15 @@ Hai bộ pytest có các ca trùng nhau. Không cộng hai dòng để tính s�
 
 ## Những gì đã kiểm chứng ở TV1
 
-- [Test Windows](../unit/test_tv1_windows.py) phân tích cả hai script PowerShell và chạy riêng hàm kiểm tra với tài khoản giả. Hàm cho phép tài khoản thường, từ chối quản trị viên, tài khoản tắt và trường hợp không đọc được nhóm. IPC trên loopback phục hồi sau kết nối im lặng và từ chối sai khóa.
+- [Test Windows](../unit/test_windows_agent.py) phân tích cả hai script PowerShell và chạy riêng hàm kiểm tra với tài khoản giả. Hàm cho phép tài khoản thường, từ chối quản trị viên, tài khoản tắt và trường hợp không đọc được nhóm. IPC trên loopback phục hồi sau kết nối im lặng và từ chối sai khóa.
 - F1 với hạn mức 3 phút mô phỏng có nhắc 60 giây ở giây 120, hết hạn ở 180 và yêu cầu khóa ở 240 ngay cả khi chuyển sang trạng thái rảnh. Trạng thái đã được tuần tự hóa rồi nạp lại. Ca lùi 3 giờ dùng đồng hồ giả và khởi động lại Agent, giữ hạn mức, ghi đúng một cảnh báo khi trực tuyến.
-- [Test phục hồi](../integration/test_tv1_recovery.py) kiểm tra mất ACK sau khi server ghi, dữ liệu 89 và 91 ngày, sự kiện quá hạn ngay trước gửi, xóa theo trẻ trên ba thiết bị, phản hồi cũ sau khi xóa, giới hạn 7 trường sự kiện và cộng 900 giây đúng một lần khi sang ngày theo UTC+7.
+- [Test phục hồi](../integration/test_sync_recovery.py) kiểm tra mất ACK sau khi server ghi, dữ liệu 89 và 91 ngày, sự kiện quá hạn ngay trước gửi, xóa theo trẻ trên ba thiết bị, phản hồi cũ sau khi xóa, giới hạn 7 trường sự kiện và cộng 900 giây đúng một lần khi sang ngày theo UTC+7.
 - NT4 và NT5 dùng dữ liệu giả của 11 ứng dụng và 11 miền. Báo cáo ngày và tuần phía trẻ khớp API phụ huynh. Kiểm tra bổ sung bằng Tk trên cửa sổ ẩn thấy mỗi kỳ có 10 ứng dụng, 10 miền, 7 ngày và 4 tuần. Khay hiển thị đếm ngược lưu bài, lần chặn gần nhất, lý do và người đặt luật.
 - NT6 đọc được API trạng thái Core Audio trên Windows ngoài sandbox. Test dùng trạng thái phiên âm thanh giả. Kiểm tra bổ sung cho lệnh khóa, ngoài lịch và hết hạn mức ở giây 0, 3, 305, 311, 315. Khi chuyển cửa sổ và vẫn có âm thanh ở giây 305, cả ba trường hợp đều tiếp tục hoãn. Khi tín hiệu ngừng từ giây 311, cả ba đều cho phép khóa ở giây 315. Chưa gọi điện hay khóa máy thật.
 
 ## F4 và M4.4 trên loopback
 
-[90 dòng dữ liệu](tv1_wss_loopback_20261227.csv) từ [chương trình đo](../network/measure_agent_commands.py). Chạy FastAPI và Agent với SQLite, tài khoản và chứng chỉ tạm. Đã mở WSS trước khi đo. Mốc 0 đặt ngay trước POST HTTPS của phụ huynh. Đơn vị là giây theo đồng hồ đơn điệu. Phân vị tính theo nearest-rank, tức lấy phần tử thứ 15 và 29 sau khi sắp xếp 30 mẫu tăng dần.
+[90 dòng dữ liệu](wss_loopback_20261227.csv) từ [chương trình đo](../network/measure_agent_commands.py). Chạy FastAPI và Agent với SQLite, tài khoản và chứng chỉ tạm. Đã mở WSS trước khi đo. Mốc 0 đặt ngay trước POST HTTPS của phụ huynh. Đơn vị là giây theo đồng hồ đơn điệu. Phân vị tính theo nearest-rank, tức lấy phần tử thứ 15 và 29 sau khi sắp xếp 30 mẫu tăng dần.
 
 | Lệnh | Đúng kết quả dưới 5 s | p50 áp dụng | p95 áp dụng | p95 thấy ACK | p95 trả cho khay mô phỏng | Chậm nhất tới khay |
 |---|---:|---:|---:|---:|---:|---:|
@@ -39,7 +39,7 @@ Hai bộ pytest có các ca trùng nhau. Không cộng hai dòng để tính s�
 Mở Windows PowerShell tại thư mục gốc với môi trường đã cài thư viện server, Agent và test. Giữ riêng các lần chạy. Chương trình đo chỉ tạo tệp mới và từ chối ghi đè.
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q -ra --tb=short tests/unit/test_member1.py tests/unit/test_acceptance_agent.py tests/unit/test_first_logon.py tests/unit/test_lock_bypass.py tests/unit/test_copy_python.py tests/unit/test_tv1_windows.py tests/integration/test_acceptance_sync.py tests/integration/test_agent_tls.py tests/integration/test_requests.py tests/integration/test_tv1_recovery.py tests/integration/test_e2e.py
+.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q -ra --tb=short tests/unit/test_member1.py tests/unit/test_acceptance_agent.py tests/unit/test_first_logon.py tests/unit/test_lock_bypass.py tests/unit/test_copy_python.py tests/unit/test_windows_agent.py tests/integration/test_acceptance_sync.py tests/integration/test_agent_tls.py tests/integration/test_requests.py tests/integration/test_sync_recovery.py tests/integration/test_e2e.py
 .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q -ra --tb=short tests/unit tests/integration --deselect=tests/integration/test_filter_integration.py::test_renamed_executable_is_detected_and_terminated
 .\.venv\Scripts\python.exe -B tests/network/measure_agent_commands.py tests/evidence/tv1_wss_loopback_rerun.csv
 ```

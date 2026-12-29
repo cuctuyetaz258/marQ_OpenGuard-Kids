@@ -1,6 +1,6 @@
 """M4.3: tải DNS cục bộ có giới hạn cho Agent thử nghiệm đang chạy trên Windows.
 
-Chạy từ repo: python tests/network/measure_tv1_local.py OUT.csv SERVICE_PID TRAY_PID LAUNCHER_PID
+Chạy từ repo: python tests/network/measure_agent_local.py OUT.csv SERVICE_PID TRAY_PID LAUNCHER_PID
 Chỉ hỏi PTR của 127.0.0.1. DNSProxy trả NXDOMAIN ngay tại máy, trước khi ghi sự kiện.
 """
 import argparse
