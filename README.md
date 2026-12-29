@@ -2,6 +2,8 @@
 
 Đồ án Mạng máy tính HCMUS: giới hạn thời gian sử dụng Windows, lọc ứng dụng/tên miền và minh bạch quy tắc với trẻ. Bản tích hợp dành cho **máy/ tài khoản thử nghiệm được đồng ý**, không dùng dữ liệu thật của trẻ em.
 
+> **Video demo:** [25TNT1 - HCMUS - Đồ án Mạng máy tính](https://www.youtube.com/watch?v=_vqtxAW02Lg)
+
 | Thành viên | Phần phụ trách |
 |---|---|
 | Huỳnh Giang Nhật Khang (25122009) | `dashboard/`, `server/`, `agent/tray.py`: trang phụ huynh, API, giao diện trẻ, tài liệu quyền riêng tư |
