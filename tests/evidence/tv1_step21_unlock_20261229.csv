@@ -1,0 +1,14 @@
+time_utc_plus_7,source,record_id,event,used_seconds
+2026-12-29T14:09:16.725,devices,,heartbeat_before_unlock,2849.922169
+2026-12-29T14:11:18.951002,commands,,unlock_issued,
+2026-12-29T14:11:18.952801,audit,,unlock,
+2026-12-29T14:11:30.136030,devices,,heartbeat_disconnected,2849.922169
+2026-12-29T14:12:41.916535,LocalSessionManager,30569,25_childlab_reconnect,
+2026-12-29T14:12:41.918024,Winlogon,19364,811_sens_5,
+2026-12-29T14:12:42.814909,devices,,heartbeat_before_first_app,2849.922169
+2026-12-29T14:12:43.678299,Agent,,first_app_start,
+2026-12-29T14:12:51.360018,Agent,,last_app_stop,
+2026-12-29T14:12:52.290828,LocalSessionManager,30573,24_childlab_disconnect,
+2026-12-29T14:12:53.505200,Winlogon,19374,811_sens_4_after_disconnect,
+2026-12-29T14:13:33.590742,devices,,heartbeat_after_disconnect,2859.124013
+2026-12-29T14:13:57.820460,devices,,heartbeat_after_disconnect,2859.124013

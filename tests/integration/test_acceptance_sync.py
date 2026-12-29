@@ -105,7 +105,10 @@ def test_one_bad_event_does_not_block_the_queue(lab):
     for i in range(20):
         event(lab, "app_stop", f"app{i}.exe", 60)
         if i == 7:
-            event(lab, "app_stop", "https://hong.example/duong-dan", 60)
+            # Mô phỏng mục hỏng đã nằm trong cache cũ, trước bước kiểm tra F3 ở Agent.
+            with lab.agent.cache.transaction():
+                lab.agent.cache.queue("events", {"type": "app_stop", "ts": datetime.now().isoformat(),
+                                                 "subject": "https://hong.example/duong-dan"})
     lab.desktop(request="more_time", request_id=uuid.uuid4().hex)
     lab.agent.heartbeat()
     assert lab.queued() == []

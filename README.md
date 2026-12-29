@@ -8,33 +8,72 @@
 | TV2 | `agent/filters/`: lọc DNS, chặn ứng dụng; báo cáo kỹ thuật mạng |
 | TV3 | `server/`, `dashboard/`: máy chủ và trang phụ huynh |
 
-## Cài đặt (Windows 10/11)
+## Cài đặt từng bước (Windows 10/11, mục tiêu ≤ 15 phút)
 
-Server và Agent chạy trên cùng một máy thử nghiệm.
+Mặc định Server và Agent chạy trên cùng một máy thử nghiệm Windows 10/11 (64-bit).
 
-1. **Chuẩn bị.** Cài [Python 3.11 trở lên](https://www.python.org/downloads/) bản x64, chọn **Add python.exe to PATH** và **Install Python for all users**. Tải dự án (**Code** → **Download ZIP**) rồi giải nén.
-2. **Bật server.** Bấm đúp **`1_BAT_SERVER.bat`**. Lần đầu, đặt tên đăng nhập (chữ không dấu, ví dụ `me_lan`) và mật khẩu phụ huynh (từ 10 ký tự). Trang <https://localhost:8443> tự mở; trình duyệt cảnh báo chứng chỉ tự ký thì chọn tiếp tục. Giữ nguyên cửa sổ này.
-3. **Lấy mã ghép.** Đăng nhập, thêm một trẻ (tên giả), bấm **+ Ghép thiết bị**. Mã có hạn 10 phút.
-4. **Cài cho trẻ.** Bấm đúp **`2_CAI_MAY_TRE.bat`**, đồng ý cấp quyền quản trị, nhập tên tài khoản Windows của trẻ và mã ghép. Đợi dòng `XONG`.
-5. **Kiểm tra.** Dùng **Switch user** vào tài khoản của trẻ: OpenGuard Kids tự mở, trang phụ huynh hiện "Đang kết nối".
+### Yêu cầu trước khi cài
+- **Hệ điều hành:** Windows 10 hoặc Windows 11 (x64) có kết nối Internet để tải thư viện Python lần đầu.
+- **Python:** Cài [Python 3.11 trở lên](https://www.python.org/downloads/) bản x64. Trong trình cài đặt Python, **bắt buộc tích chọn**:
+  - **Add python.exe to PATH**
+  - **Install Python for all users** (hoặc đảm bảo `python` chạy được từ PowerShell quản trị)
+- **Tài khoản Windows:**
+  - 1 tài khoản **Administrator** (tài khoản phụ huynh/quản trị dùng để bật server và chạy trình cài).
+  - 1 tài khoản cục bộ **Standard User** dành cho trẻ (ví dụ `Child` hoặc `ChildLab`). Nếu chưa có, trình cài đặt sẽ hỏi để tạo mới giúp bạn.
 
-Hai chức năng phải bật riêng:
+---
 
-- **Đóng ứng dụng bị chặn:** thay bước 4 bằng lệnh sau trong PowerShell quản trị.
+### Bước 1 — Tải mã nguồn
+- Tải dự án (**Code → Download ZIP**) rồi giải nén (hoặc `git clone`), ví dụ vào `C:\OpenGuardKids-Src` hoặc thư mục dự án trên ổ đĩa.
+- Tránh giải nén vào thư mục chỉ một tài khoản đọc được nếu cần truy cập chéo khi kiểm thử.
 
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -EnableAppEnforcement
-  ```
+### Bước 2 — Khởi động Server & tạo dữ liệu mẫu trên trang phụ huynh
+1. Mở thư mục dự án bằng tài khoản **Administrator**, bấm đúp **`1_BAT_SERVER.bat`**.
+   - Nếu Windows hiện *"Windows protected your PC"*, chọn **More info → Run anyway**.
+2. Ở lần chạy đầu tiên, cửa sổ sẽ tự tạo môi trường ảo `.venv`, sinh chứng chỉ TLS cục bộ trong `.lab-tls/` và yêu cầu tạo tài khoản phụ huynh:
+   - Nhập tên đăng nhập không dấu (ví dụ `me_lan`).
+   - Đặt mật khẩu phụ huynh từ **10 ký tự trở lên** (khi gõ mật khẩu sẽ ẩn ký tự).
+3. Trình duyệt tự mở **`https://localhost:8443`** (cảnh báo chứng chỉ tự ký → chọn **Advanced / Tiếp tục**). **Giữ nguyên cửa sổ server mở** trong suốt quá trình cài và sử dụng.
+4. Đăng nhập trang phụ huynh, tạo hồ sơ thử nghiệm:
+   - Nhập tên giả cho trẻ (ví dụ `BeAn`) → bấm **Thêm trẻ**.
+   - Trong mục **Quy tắc sử dụng**, chọn hạn mức mẫu (ví dụ `0 giờ 3 phút` để thử khóa nhanh hoặc `2 giờ` để dùng thường), chọn khung giờ, nhập lý do → bấm **Lưu quy tắc**.
+   - Bấm **`+ Ghép thiết bị`** để lấy **mã ghép 8 ký tự** (mã có hiệu lực trong 10 phút, dùng một lần).
 
-- **Lọc web cho cả máy:** xem [hướng dẫn bộ lọc](docs/HUONG_DAN_CAI_BO_LOC.md).
+### Bước 3 — Cài đặt Agent cho tài khoản của trẻ
 
-Thư mục `.lab-tls` (khóa) và `openguard.sqlite` (dữ liệu) không được đưa lên Git.
+> **Quan trọng:** Người chạy trình cài phải dùng quyền **Administrator**, còn tài khoản Windows của trẻ **bắt buộc là Standard User đang hoạt động**. Trình cài đặt sẽ **tự động từ chối và dừng lại** nếu phát hiện tài khoản trẻ thuộc nhóm `Administrators` hoặc không xác minh được quyền.
+
+Chọn **đúng 1 trong 3 chế độ** dưới đây (nếu đã cài chế độ này mà muốn đổi sang chế độ khác thì phải chạy mục **Gỡ cài đặt** trước):
+
+1. **Chế độ mặc định (an toàn cho máy thử nghiệm — khuyên dùng khi demo nhanh):**
+   - Bấm đúp **`2_CAI_MAY_TRE.bat`** và chọn **Yes** khi Windows hỏi quyền quản trị (UAC).
+   - Chế độ này dùng DNS cục bộ cổng `15353`, **không thay đổi DNS của Windows** và chỉ mô phỏng chặn ứng dụng; bộ đếm thời gian, cảnh báo và khóa màn hình Windows vẫn hoạt động thật.
+2. **Chế độ bật thêm đóng ứng dụng bị chặn:**
+   - Mở PowerShell bằng **Run as administrator** tại thư mục dự án và chạy:
+     ```powershell
+     powershell -NoProfile -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -EnableAppEnforcement
+     ```
+3. **Chế độ bật đủ cả lọc DNS toàn máy (cổng 53) và chặn ứng dụng thật (chỉ dùng trên máy lab cô lập):**
+   - **Không** chạy `2_CAI_MAY_TRE.bat`. Làm theo [docs/HUONG_DAN_CAI_BO_LOC.md](docs/HUONG_DAN_CAI_BO_LOC.md) từ bước 1 (cài với `-DnsPort 53 -EnableAppEnforcement` và bật `dns_enable.ps1`; đọc trước cách hoàn tác `dns_disable.ps1`).
+
+Trong quá trình chạy trình cài đặt:
+- Nhập tên tài khoản Windows của trẻ (ví dụ `Child`, hoặc nhập `C` để trình cài tạo mới tài khoản Standard User và đặt mật khẩu Windows cho trẻ).
+- Khi tới bước **`3/5. Ghép với tài khoản phụ huynh`**, nhập **mã ghép 8 ký tự** vừa tạo ở Bước 2 rồi nhấn Enter *(mã tự ẩn khi gõ)*.
+- Đợi trình cài hoàn tất các bước `1/5` → `5/5` và hiện thông báo **`XONG`** màu xanh.
+
+### Bước 4 — Kiểm tra sau khi cài đặt
+1. Nhấn `Ctrl + Alt + Delete` → **Switch user** → đăng nhập tài khoản Windows của trẻ.
+2. Kiểm tra góc dưới bên phải thanh tác vụ (khay hệ thống `∧`) có biểu tượng **OpenGuard Kids**.
+3. Mở cửa sổ **OpenGuard Kids**: kiểm tra thời gian còn lại, nút **Ứng dụng ghi nhận gì?** (hộp thoại minh bạch 8 dòng) và mục **Quy tắc và yêu cầu**.
+4. Quay lại trang phụ huynh `https://localhost:8443` (tải lại bằng `F5`): xác nhận thiết bị của trẻ hiển thị **`Đang kết nối`**.
+
+Thư mục `.lab-tls` (khóa) và `openguard.sqlite` (dữ liệu) là dữ liệu cục bộ, không được đưa lên Git.
 
 ## Dùng trên điện thoại
 
 Phụ huynh mở trang quản lý bằng trình duyệt điện thoại, không cần cài thêm. Điện thoại và máy chạy server phải cùng một Wi-Fi.
 
-1. Mở cổng 8443 cho máy cùng mạng, chỉ làm một lần, trong PowerShell quản trị:
+1. Mở cổng `8443` cho máy cùng mạng, chỉ làm một lần, trong PowerShell quản trị:
 
    ```powershell
    New-NetFirewallRule -DisplayName "OpenGuardKids Dashboard LAN" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -RemoteAddress LocalSubnet
@@ -58,21 +97,28 @@ Chỉ bật ở mạng tin cậy. Ngoài mạng này (ví dụ dùng 4G) thì kh
 
 ## Gỡ cài đặt
 
-Khi server đang chạy, mở PowerShell quản trị rồi nhập tài khoản và mật khẩu phụ huynh:
+Giữ cửa sổ server đang chạy, mở **PowerShell bằng `Run as administrator`** tại thư mục dự án rồi chạy:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
 ```
+
+Nhập đúng **tài khoản và mật khẩu phụ huynh** (sai mật khẩu sẽ bị từ chối và giữ nguyên trạng thái giám sát; đúng mật khẩu sẽ ghi nhận vào nhật ký `audit` trên server, trả lại DNS nếu đã bật bộ lọc, gỡ Windows Service, xóa 2 tác vụ tự khởi chạy và dọn thư mục cài đặt).
+
+> **Lưu ý:** Nếu phiên Windows của trẻ đang đăng nhập lúc gỡ, Windows có thể báo `WARNING: Chưa xóa hết C:\Program Files\OpenGuardKids` do tiến trình khay còn giữ khóa tệp. Khi đó hãy đăng xuất phiên trẻ (hoặc khởi động lại máy) rồi xóa thư mục này trước khi cài lại.
 
 ## Lỗi thường gặp
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| "Windows protected your PC" | **More info** → **Run anyway** |
-| Mã ghép sai hoặc hết hạn | Tạo mã mới trên trang phụ huynh |
-| Không kết nối được `localhost:8443` | Bấm đúp `1_BAT_SERVER.bat` |
-| Máy này đã cài rồi | Gỡ trước khi cài lại |
-| Báo thử lại sau 15 phút | Đã nhập sai mật khẩu 5 lần |
+| `"Windows protected your PC"` | Chọn **More info** → **Run anyway** |
+| Báo *"Tài khoản của trẻ thuộc nhóm Administrators"* | Chọn hoặc tạo tài khoản cục bộ loại **Standard User** (không có quyền quản trị) |
+| Mã ghép sai hoặc hết hạn | Bấm **+ Ghép thiết bị** trên trang phụ huynh để lấy mã 8 ký tự mới (hạn 10 phút) |
+| Không kết nối được `localhost:8443` | Kiểm tra cửa sổ `1_BAT_SERVER.bat` còn đang chạy |
+| Báo *"Máy này đã cài rồi"* | Chạy `agent\scripts\uninstall.ps1` để gỡ sạch trước khi cài lại |
+| Báo *"Đã nhập sai quá nhiều lần. Hãy thử lại sau 15 phút"* | Cơ chế chống đoán mật khẩu (khóa tạm 15 phút sau 5 lần nhập sai) |
+| Bị dừng ở bước `4/5` sau khi đã ghép máy | Xem mục khôi phục bằng `-Resume` trong [agent/README.md](agent/README.md) |
+| Trẻ đã đăng nhập sẵn trước lúc cài và chưa thấy khay | Khóa màn hình (`Win + L`) rồi mở khóa lại phiên trẻ hoặc đăng nhập lại để tác vụ `OpenGuardKidsVisibleTray` kích hoạt |
 
 ## Chạy thử không cần cài vào Windows
 

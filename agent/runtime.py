@@ -1,19 +1,24 @@
 import json
 import logging
+import math
 import re
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from cache import Cache
 from emergency import EMERGENCY_CALL_SECONDS, is_emergency_process
+from filters.domains import registrable_domain
+from filters.notices import EVENT_FIELDS, EVENT_TYPES
 from screen_time import tick
 from sync import Remote, RemoteError, verify, verify_command
 
 TRAY_START_SECONDS = 120  # chờ biểu tượng khay lúc mới bật; phải dài hơn ICON_WAIT_SECONDS của tray
 TRAY_REOPEN_SECONDS = 4  # mất biểu tượng khay chừng này thì nhờ Windows mở lại, mỗi lần cách nhau 5 giây
 TRAY_LOST_SECONDS = 15    # đã kết nối rồi mới mất; đủ dài để không dừng nhầm lúc chuyển tài khoản Windows
+VN_TZ = timezone(timedelta(hours=7))
+RETENTION_SECONDS = 90 * 86400
 
 
 class Agent:
@@ -29,15 +34,35 @@ class Agent:
         self.call_since = None  # lúc bắt đầu hoãn khóa cho cuộc gọi khẩn cấp
         self.anchor = max(time.time(), self.cache.get("clock", 0))
         self.start = time.monotonic()
+        self.next_prune = 0
         self.stop = threading.Event()
         self.filters = None
         self.network_lock = threading.RLock()
         self.command_online = threading.Event()  # kênh WSS nhận lệnh khẩn đang mở
+        self.prune_local()
 
     def now(self):
         return self.anchor + time.monotonic() - self.start
 
     def event(self, kind, policy, subject="", duration=0):
+        # Chỉ tạo dữ liệu theo lược đồ F3, kể cả khi nguồn là bộ lọc.
+        if not isinstance(kind, str) or kind not in EVENT_TYPES or not isinstance(subject, str) or len(subject) > 180:
+            return
+        if any(c in "/\\?#@:*\"<>|" or ord(c) < 32 for c in subject):
+            return
+        if type(duration) not in (int, float) or not 0 <= duration < math.inf:
+            return
+        if not isinstance(policy.get("id"), str) or not 1 <= len(policy["id"]) <= 64:
+            return
+        if kind in ("blocked_domain", "domain_query"):
+            if not subject.rstrip(".") or any(c.isspace() for c in subject):
+                return
+            subject = registrable_domain(subject)
+        elif kind in ("app_start", "app_stop", "blocked_app"):
+            if not subject or (" " in subject and not subject.lower().endswith(".exe")):
+                return
+        else:
+            subject = ""
         c = self.config
         self.cache.queue(
             "events",
@@ -98,24 +123,27 @@ class Agent:
         from filters.policy import FilterPolicy
 
         p, _ = self._effective_policy_dict()
-        return FilterPolicy.from_dict(p)
+        # API dùng id, bộ lọc dùng policy_id. Giữ đúng luật và đường tới server
+        # sau khi thay thế chính sách mặc định bằng bản đã ký.
+        return FilterPolicy.from_dict({**p, "policy_id": p["id"], "server_host": self.remote.url.hostname})
 
     def filter_event(self, payload):
-        if not self.visible():
+        if not self.visible() or not isinstance(payload, dict) or payload.keys() != set(EVENT_FIELDS):
             return
         with self.cache.transaction():
-            # Use monotonic/server reference instead of wall-clock timestamps.
-            payload = dict(payload)
-            payload["ts"] = datetime.fromtimestamp(self.now(), timezone.utc).isoformat()
-            self.cache.queue("events", payload)
+            self.event(payload["type"], {"id": payload["policy_id"]}, payload["subject"], payload["duration_sec"])
+
+    def remember_block(self, subject, reason, author):
+        block = {"reason": reason, "author": author, "subject": subject}
+        self.cache.put("block", block)
+        self.cache.put("last_block", block)
+        self.cache.put("block_at", self.now())
 
     def filter_notice(self, notice):
         if not self.visible():
             return
         with self.cache.transaction():
-            block = {"reason": notice.reason, "author": notice.rule_owner, "subject": notice.subject}
-            self.cache.put("block", block)
-            self.cache.put("last_block", block)
+            self.remember_block(notice.subject, notice.reason, notice.rule_owner)
 
     def app_usage(self, packet, p, elapsed):
         # The tray supplies only the foreground executable basename, never a title or path.
@@ -150,16 +178,17 @@ class Agent:
         with self.cache.transaction():
             policy, _ = self._effective_policy_dict()
             self.event(kind, policy, subject)
-            self.cache.put("block", {"reason": reason, "author": author, "subject": subject})
-            self.cache.put("last_block", {"subject": subject})
+            self.remember_block(subject, reason, author)
 
     def desktop(self, packet):
+        idle = float(packet["idle"])
+        if not math.isfinite(idle) or idle < 0 or type(packet["locked"]) is not bool:
+            raise ValueError("Invalid desktop status")
         with self.cache.transaction():
             now = time.monotonic()
-            self.seen = now
             # "extra_time" là tên cũ của "more_time" (docs/PROTOCOL.md)
             if packet.get("request") in ("more_time", "extra_time", "wrong_block"):
-                key = str(uuid.UUID(packet["request_id"]))
+                key = str(uuid.UUID(str(packet["request_id"])))
                 kind = "wrong_block" if packet["request"] == "wrong_block" else "more_time"
                 # Cửa sổ báo chặn gửi kèm đúng mục ghi trong đó; thiếu hoặc sai dạng thì lấy mục bị chặn gần nhất
                 subject = ""
@@ -193,9 +222,9 @@ class Agent:
             result = tick(
                 p,
                 state,
-                datetime.fromtimestamp(clock),
+                datetime.fromtimestamp(clock, VN_TZ),
                 elapsed,
-                float(packet["idle"]),
+                idle,
                 bool(packet["locked"]),
             )
             self.cache.put("usage", state)
@@ -206,8 +235,8 @@ class Agent:
             if packet.get("lock_applied"):
                 self.event("locked", p)
 
-            # NT6: đang gọi điện thì hoãn khóa, có giới hạn. Mốc chỉ đặt lại khi hết lý do khóa,
-            # nên mở lại ứng dụng gọi điện không được hoãn thêm lần nữa.
+            # NT6: cho thời gian quay số. Khay còn kiểm tra cuộc gọi đang diễn ra
+            # ngay trước khi khóa, độc lập với cửa sổ trước và giới hạn quay số.
             if not result["reason"]:
                 self.call_since = None
             elif result["lock"] and is_emergency_process(packet.get("app", "")):
@@ -221,7 +250,8 @@ class Agent:
                 result["reason"] = "Quy định đã hết hạn — áp dụng quy định mặc định an toàn."
                 result["author"] = "hệ thống"
 
-            self.last, self.locked = now, bool(packet["locked"])
+            self.seen = self.last = now
+            self.locked = packet["locked"]
             skew = int(time.time() - self.now())  # âm: đồng hồ máy bị chỉnh lùi
             if abs(skew) > 120 and not self.clock_alert:
                 logging.warning("Local clock differs from reference by %d seconds", skew)
@@ -234,8 +264,10 @@ class Agent:
                 self.cache.put("block", None)
             result["report"] = self.cache.get("child_view", {})
             result["online"] = self.cache.get("online", False)
-            # Để tray biết yêu cầu nào đang chờ gửi
+            # Để tray biết yêu cầu nào đang chờ gửi, và thứ gì bị chặn gần nhất để báo nhầm
             result["queued"] = [[r["type"], r["subject"]] for _, _, r in self.cache.batch("requests")]
+            result["block_detail"] = self.cache.get("last_block", {})
+            result["last_block"] = result["block_detail"].get("subject", "")
             return result
 
     def apply_command(self, command):
@@ -243,6 +275,9 @@ class Agent:
             op = command["type"]
             if op not in ("lock", "unlock", "add_15", "add_time", "erase"):
                 raise ValueError("Unknown command")
+            generation = self.cache.get("generation", 0)
+            if command.get("generation", generation) < generation:
+                return  # Lệnh cũ tới muộn sau khi dữ liệu đã bị xóa.
             if not self.cache.db.execute(
                 "INSERT OR IGNORE INTO commands VALUES (?)", (command["id"],)
             ).rowcount:
@@ -251,18 +286,15 @@ class Agent:
                 self.cache.put("generation", command.get("generation", self.cache.get("generation", 0)))
                 self.cache.db.execute("DELETE FROM queue")
                 self.cache.db.execute(
-                    "DELETE FROM kv WHERE k IN ('usage','child_view','block','last_block','foreground')"
+                    "DELETE FROM kv WHERE k IN ('usage','child_view','child_view_at','block','last_block','block_at','foreground')"
                 )
+                self.last = None
                 return
             state = self.cache.get("usage", {})
-            if not state.get("day"):
-                state.update(
-                    day=datetime.fromtimestamp(self.now()).date().isoformat(),
-                    used=0,
-                    bonus=0,
-                    warned=[],
-                    forced=False,
-                )
+            # Lệnh có thể đến trước gói trạng thái đầu tiên của ngày mới.
+            day = datetime.fromtimestamp(self.now(), VN_TZ).date().isoformat()
+            if day > state.get("day", ""):
+                state = dict(day=day, used=0, bonus=0, warned=[], forced=state.get("forced", False))
             if op in ("add_15", "add_time"):
                 state["bonus"] += 900
                 state["warned"] = []
@@ -273,15 +305,24 @@ class Agent:
                 state["forced"] = op == "lock"
             self.cache.put("usage", state)
 
+    def prune_local(self):
+        """Dọn cả khi offline, tránh quét toàn bộ hàng đợi sau mỗi lần gửi."""
+        now = time.monotonic()
+        if now >= self.next_prune:
+            with self.cache.transaction():
+                self.cache.prune(self.now() - RETENTION_SECONDS)
+            self.next_prune = now + 3600
+
     def heartbeat(self):
+        self.prune_local()
         c = self.config
         token = self.cache.get("access")
-        if not token or time.time() >= token["expires"]:
+        if not token or self.now() >= token["expires"]:
             auth = self.remote.call(
                 "/auth/refresh",
                 {"device_id": c["device_id"], "refresh_token": self.cache.get("refresh", c["refresh_token"])},
             )
-            token = {"value": auth["access_token"], "expires": time.time() + auth.get("expires_in", 900) - 30}
+            token = {"value": auth["access_token"], "expires": self.now() + auth.get("expires_in", 900) - 30}
             with self.cache.transaction():
                 self.cache.put("access", token)
                 if auth.get("refresh_token"):
@@ -289,12 +330,17 @@ class Agent:
         access = token["value"]
         old = self.cache.get("policy", {}).get("policy", {}).get("version", 0)
         skew = self.cache.get("clock_alert_seconds", 0)
+        # Không ghép số giây cũ với generation mới nếu WSS vừa nhận lệnh xóa.
+        with self.cache.lock:
+            used_seconds = self.cache.get("usage", {}).get("used", 0)
+            usage_generation = self.cache.get("generation", 0)
         reply = self.remote.call(
             "/heartbeat",
             {
                 "device_id": c["device_id"],
                 "policy_version": old,
-                "used_seconds": self.cache.get("usage", {}).get("used", 0),
+                "used_seconds": used_seconds,
+                "generation": usage_generation,
                 "status": "visible",
                 "clock_skew_seconds": skew,
             },
@@ -306,7 +352,11 @@ class Agent:
             if "server_time" in reply:
                 self.anchor, self.start = float(reply["server_time"]), time.monotonic()
                 self.cache.put("clock", self.now())
-            self.cache.put("child_view", reply.get("child_view", {}))
+            # WSS có thể vừa xóa cache trong khi heartbeat cũ đang trên đường về.
+            generation = self.cache.get("generation", 0)
+            if reply.get("generation", generation) == generation:
+                self.cache.put("child_view", reply.get("child_view", {}))
+                self.cache.put("child_view_at", self.now())
         if reply["policy_version"] > old or (
             self.cache.get("policy", {}).get("policy", {}).get("expires_at", 0) < self.now() + 43200
         ):
@@ -327,10 +377,9 @@ class Agent:
             generation = self.cache.get("generation", 0)
             if reply.get("generation", generation) != generation:
                 raise ValueError("Waiting for erase command")
-            with self.cache.transaction():
-                self.cache.prune(self.now() - 90 * 86400)
             # Yêu cầu của trẻ gửi trước, để sự kiện tồn đọng không làm trẻ phải chờ
-            batches = [(kind, self.cache.batch(kind)) for kind in ("requests", "events")]
+            cutoff = self.now() - RETENTION_SECONDS
+            batches = [(kind, self.cache.upload_batch(kind, cutoff)) for kind in ("requests", "events")]
         for kind, batch in batches:
             items = [{"id": key, "data": body} for key, _, body in batch]
             self._upload(kind, items, generation, access, [30])
@@ -371,6 +420,9 @@ class Agent:
                 self.heartbeat()
                 ok = True
             except (OSError, ValueError, KeyError, TypeError) as exc:
+                if isinstance(exc, RemoteError) and exc.status == 401:
+                    with self.cache.transaction():
+                        self.cache.put("access", None)
                 logging.warning("Heartbeat: %s", type(exc).__name__)
                 ok = False
             with self.cache.transaction():

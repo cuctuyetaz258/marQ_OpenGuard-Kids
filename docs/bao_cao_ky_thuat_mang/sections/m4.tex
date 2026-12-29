@@ -116,9 +116,11 @@ Toàn bộ agent, lúc rảnh & 30 & 0,70 & 1,34 & 75,3 & 101,8 \\
 Toàn bộ agent, cao điểm 553 truy vấn/s & 30 & 6,52 & 15,00 & 74,6 & 75,1 \\
 \end{longtable}
 
-\textbf{Toàn bộ agent} là Windows Service (\nolinkurl{pythonservice.exe}, gồm cả bộ lọc DNS, kiểm soát ứng dụng và đồng bộ) cộng ứng dụng khay (hai tiến trình \nolinkurl{pythonw.exe}), đo ngày 26/12 khi đã cài đặt. CPU tính theo phần trăm của cả máy. RAM riêng service khoảng 33 MB, ứng dụng khay khoảng 42 MB.
+\textbf{Toàn bộ agent} là Windows Service (\nolinkurl{pythonservice.exe}, gồm cả bộ lọc DNS, kiểm soát ứng dụng và đồng bộ) cộng ứng dụng khay (hai tiến trình \nolinkurl{pythonw.exe}), đo ngày 26/12 khi đã cài đặt trên máy 8 luồng. CPU tính theo phần trăm của cả máy. RAM riêng service khoảng 33 MB, ứng dụng khay khoảng 42 MB.
 
-Số liệu thô: \nolinkurl{filter_resources_raw.csv}, \nolinkurl{nghiem_thu/m4_tai_nguyen_agent.csv}.
+\textbf{Đợt đo độc lập trên máy 20 luồng logic} (tài khoản trẻ đang ngắt phiên, 30 mẫu × 3 tiến trình, cộng CPU rồi chia 20, cộng RAM theo từng tiến trình; tải phát 8 luồng truy vấn PTR cục bộ vào \nolinkurl{127.0.0.1:15353}, đạt 7.635 phản hồi \nolinkurl{NXDOMAIN} / 0 lỗi, trung bình 239,67 truy vấn/s): lúc rảnh CPU trung bình \textbf{0,32\%} (max 0,52\%), RAM trung bình \textbf{41,53 MiB} (max 41,98 MiB); khi có tải CPU trung bình \textbf{1,09\%} (max 1,78\%), RAM trung bình \textbf{42,77 MiB} (max 43,12 MiB). Do khác số luồng CPU và loại tải (PTR cục bộ không chuyển tiếp ra ngoài), hai đợt đo được giữ độc lập.
+
+Số liệu thô: \nolinkurl{filter_resources_raw.csv}, \nolinkurl{nghiem_thu/m4_tai_nguyen_agent.csv}, \nolinkurl{tv1_m43_idle_20261229.csv}, \nolinkurl{tv1_m43_peak_20261229.csv}.
 
 \subsection{4.4. Độ trễ áp dụng chính sách từ Dashboard}
 
@@ -141,6 +143,26 @@ Thao tác & Yêu cầu & Mẫu & p50 (s) & p95 (s) & Đạt \\
 Lệnh khẩn (đo bằng lệnh mở khóa) & ≤ 5 s & 30 & 2,27 & 2,54 & ✓ \\
 \end{longtable}
 
-Giá trị lớn nhất là 11,94 giây với luật thường và 2,57 giây với lệnh khẩn. Luật thường đi theo nhịp heartbeat 10 giây; lệnh khẩn đi qua kênh WebSocket mở sẵn nên nhanh hơn.
+Giá trị lớn nhất là 11,94 giây với luật thường và 2,57 giây với lệnh mở khóa. Luật thường đi theo nhịp heartbeat 10 giây; lệnh khẩn đi qua kênh WebSocket mở sẵn nên nhanh hơn.
 
-Số liệu thô: \nolinkurl{nghiem_thu/m4_do_tre_chinh_sach.csv}.
+\textbf{Đo bổ sung riêng từng loại lệnh khẩn:} để phân tách lệnh khóa, mở khóa và cộng 15 phút khỏi phép đo xác nhận lệnh mở khóa ở bảng trên, nhóm thực hiện hai phép đo độc lập trên cùng máy:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.34}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.32}}
+  >{\centering\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.10}}
+  >{\centering\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.24}}@{}}
+\toprule
+Loại lệnh và cách đo & Điểm đầu → điểm cuối & Mẫu & Kết quả (≤ 5 s) \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Khóa / Mở khóa / Cộng 15 phút (WSS khay mô phỏng) & Trước gửi HTTPS → khay mô phỏng nhận quyết định & 30 × 3 & p95: 1,52 s / 1,53 s / 1,60 s (30/30 đạt mỗi loại) \\
+Khóa trên Windows thật & Server tạo lệnh → tín hiệu Winlogon / Agent ghi \nolinkurl{locked} & 2 lượt & 2,64 s / 4,10 s (lượt khác: 2,82 s / 4,27 s) \\
+Cộng 15 phút trên Windows thật & Server tạo lệnh → Agent ghi \nolinkurl{override_granted} & 2 lượt & 0,465 s và 0,393 s (TB 0,429 s) \\
+\end{longtable}
+
+Các số đo trên dùng mốc log nội bộ trên cùng máy, chưa gồm độ trễ mạng Internet và độ trễ hiển thị khung hình trên màn hình trẻ.
+
+Số liệu thô: \nolinkurl{nghiem_thu/m4_do_tre_chinh_sach.csv}, \nolinkurl{tv1_wss_loopback_20261227.csv}, \nolinkurl{tv1_m44_lock_20261229.csv}, \nolinkurl{tv1_m44_add_time_20261229.csv}.

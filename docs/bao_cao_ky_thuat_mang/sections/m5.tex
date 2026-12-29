@@ -50,8 +50,30 @@ Service của agent bị tắt đột ngột (\texttt{taskkill\ /F} quyền qu�
 
 \textbf{Cách đo:} đo ngày 26/12 trên Windows 11 với bản đã cài đặt. Kịch bản đầu dùng \textbf{hai máy tính riêng} trong cùng mạng Wi-Fi; giờ ngắt và nối khớp với nhật ký WLAN của Windows. Cứ 0,5 giây, script đọc trạng thái agent và hỏi DNS một lần. Các kịch bản còn lại chạy agent và server trên cùng một máy, nên ``mất đường tới server'' được tạo bằng cách tắt server. Bằng chứng: \nolinkurl{nghiem_thu/m_bo_sung/} (lần 4, 6, 7; các lần khác không hợp lệ, lý do ghi trong \nolinkurl{KET_QUA.md}), \nolinkurl{nghiem_thu/m5_m6_chiu_loi_va_dong_ho.txt}, \nolinkurl{nghiem_thu/m5_tat_dot_ngot_service.txt}.
 
+\textbf{Quy ước đếm mẫu số 718 và đối chiếu hàng đợi:} kiểm tra lại ba tệp CSV thô (\nolinkurl{m5_rut_mang_lan4/6/7.csv}) cho thấy có tổng \textbf{721} hàng không tới được server (258 + 215 + 248). Khi loại đúng 1 hàng chuyển trạng thái đầu tiên của mỗi đợt ngắt mạng (mẫu mà lần trước còn nối được), còn lại \textbf{718} mẫu (257 + 214 + 247), gồm 708 mẫu có độ trễ (trung vị 1,1--1,6 ms) và 10 ô trống ở lần 4, khớp tổng trong \nolinkurl{KET_QUA.md}. Về đồng bộ sau nối lại: ba yêu cầu gửi lúc mất mạng có UUID khớp đúng 1--1 trong log máy chủ, còn hàng đợi sự kiện (12/14/15 mục) đã xả về 0 sau khi nối lại.
+
 \textbf{Hiện tượng chưa rõ nguyên nhân:} ở lần đo đầu tiên trong ba lần, DNS và bộ đếm giờ của service cùng đứng khoảng 10 giây rồi khoảng 3 giây, quanh lúc ngắt mạng. Cả 10 lần DNS không trả lời đều rơi vào lúc này. Hai lần sau không lặp lại.
 
-\textbf{Lỗi tìm được khi đo, chưa sửa:} (a) nếu tài khoản của trẻ đã đăng nhập sẵn từ trước khi cài, ứng dụng khay không tự mở và service tự dừng, tới khi trẻ đăng xuất rồi đăng nhập lại; (b) có lần service vẫn dừng dù khay đang chạy và phải bật lại bằng tay.
+\textbf{Khắc phục và kiểm chứng bổ sung:} (a) lỗi trẻ đã đăng nhập sẵn trước khi cài được khắc phục bằng bước kích hoạt tác vụ \nolinkurl{OpenGuardKidsVisibleTray} ở cuối \nolinkurl{install.ps1}; khi cài lại trên máy có sẵn Python (mất 4 phút 24 giây, chế độ thử nghiệm DNS 15353) với tài khoản trẻ đang đăng nhập sẵn, biểu tượng khay tự mở và bộ đếm hoạt động bình thường (lưu ý: khi gỡ cài đặt trong lúc tài khoản trẻ vẫn đang đăng nhập, dịch vụ đã được xóa và ghi nhật ký nhưng một số tệp trong \texttt{Program Files} còn bị giữ khóa cho tới khi đăng xuất hoặc khởi động lại); (b) tác vụ mở khóa \nolinkurl{OpenGuardKidsStartService} đã được kiểm chứng tự khởi động lại service đã dừng khi trẻ mở khóa phiên; (c) hiện tượng service tự dừng dù khay đang chạy trong đợt đo mất mạng trước vẫn cần tiếp tục theo dõi khi mất mạng kéo dài. Ngoài ra, lệnh xóa dữ liệu theo trẻ với một thiết bị ngoại tuyến còn dữ liệu chờ đã được kiểm chứng trên giao diện quản trị: sau khi nối lại qua HTTPS, cơ chế kiểm tra thế hệ dữ liệu (\nolinkurl{generation}) giữ nguyên trạng thái đã xóa, không làm dữ liệu cũ xuất hiện lại. Bằng chứng: \nolinkurl{tv1_windows_20261229.md}, \nolinkurl{tv1_f3_ui_after_20261229.csv}.
 
-\textbf{Lỗi tìm được khi đo, đã sửa:} trước đó Windows chưa được cấu hình khởi động lại service, nên service tắt là tắt hẳn. Đã thêm cấu hình Recovery (\texttt{sc\ failure}, ba lần, cách nhau 5 giây) vào \nolinkurl{install.ps1}; bảng trên đo sau khi sửa.
+\textbf{Lỗi tìm được khi đo, đã sửa:} trước đó Windows chưa được cấu hình khởi động lại service, nên service tắt là tắt hẳn. Đã thêm cấu hình Recovery (\texttt{sc\ failure}, ba lần, cách nhau 5 giây) vào \nolinkurl{install.ps1}; bảng trên đo sau khi sửa. Ngoài ra, nhóm đã sửa lỗi \nolinkurl{pythonservice.exe} thiếu đường dẫn nạp \nolinkurl{servicemanager} (thêm \nolinkurl{pythonservice._pth}), sửa đầu ra UTF-8 của trình cài đặt và đổi sang dừng cài đặt ngay khi tài khoản trẻ thuộc nhóm \nolinkurl{Administrators}.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.92\textwidth]{tests/evidence/tv1_f3_before_devices_20261229.png}\\[4pt]
+\includegraphics[width=0.92\textwidth]{tests/evidence/tv1_f3_reconnected_devices_20261229.png}
+\caption{Hình 7c. Kiểm chứng xóa dữ liệu theo trẻ trên giao diện phụ huynh: trước khi xóa (trên) và sau khi xóa kèm nối lại thiết bị ngoại tuyến (dưới) --- cả hai thiết bị về 0 phút, không hồi lại dữ liệu cũ}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.92\textwidth]{tests/evidence/tv1_f5_reject_admin_20261229.png}\\[4pt]
+\includegraphics[width=0.92\textwidth]{tests/evidence/tv1_f5_reinstall_timed_20261229.jpg}
+\caption{Hình 7d. Trình cài đặt từ chối tài khoản trẻ có quyền quản trị (trên) và cài lại trên máy đã có Python trong 4 phút 24 giây (dưới).}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.82\textwidth]{tests/evidence/tv1_nt6_v3_1608_20261229.jpg}
+\caption{Hình 7e. Kiểm tra 5 kênh tín hiệu cuộc gọi Phone Link trên Windows 11 khi gọi qua iPhone (cấu hình Intel SST): cả 5 kênh tầng người dùng (WASAPI, \nolinkurl{IAudioVolumeDuckNotification}, HFP endpoint, \nolinkurl{ConsentStore}, UIA) đều không phân biệt được trạng thái đang gọi; nguyên nhân cần được xác minh thêm}
+\end{figure}

@@ -1,0 +1,8 @@
+sample,time_utc_plus_7,source,record_id,event,delta_from_issued_s
+1,2026-12-29T14:07:28.320803,LocalSessionManager,30556,25_childlab_reconnect,-17.574253
+1,2026-12-29T14:07:41.468365,Agent,,chrome_foreground,-4.426691
+1,2026-12-29T14:07:45.895056,commands,,lock_issued,0.000000
+1,2026-12-29T14:07:45.895887,audit,,lock,0.000831
+1,2026-12-29T14:07:48.536118,Winlogon,19338,811_sens_4,2.641062
+1,2026-12-29T14:07:49.995309,Agent,,locked,4.100253
+1,2026-12-29T14:07:59.335336,LocalSessionManager,30560,24_childlab_disconnect,13.440280

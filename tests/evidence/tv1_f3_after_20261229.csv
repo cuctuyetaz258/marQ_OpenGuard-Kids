@@ -1,0 +1,7 @@
+stage,generation,ack,events,requests,used_seconds,local_generation,local_queue,local_used_seconds
+online_before,0,,1,1,42.0,0,1,42
+wss_ack,1,1,0,0,0.0,1,0,0
+before_disconnect,1,1,1,1,73.0,1,1,73
+awaiting_reconnect,2,0,0,0,0.0,1,1,73
+first_https_ack,2,1,0,0,0.0,2,0,0
+second_heartbeat,2,1,0,0,0.0,2,0,0

@@ -3,3 +3,4 @@ psutil>=5.9
 websockets>=15,<16
 pystray>=0.19.5
 pillow>=10
+pycaw>=20260927; sys_platform == "win32"

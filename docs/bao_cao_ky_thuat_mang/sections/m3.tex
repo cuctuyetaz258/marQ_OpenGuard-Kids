@@ -386,6 +386,13 @@ Ngày 26/12, cài bản hoàn chỉnh và chạy lệnh bằng \nolinkurl{BeThu3
 \caption{Hình 7a. Tài khoản BeThu3 (Standard User) thử dừng service, tắt tiến trình, đổi DNS, tắt tường lửa và tạo tài khoản: đều bị từ chối}
 \end{figure}
 
+\begin{figure}
+\centering
+\includegraphics[width=0.62\textwidth]{tests/evidence/tv1_f5_childlab_acl_20261229.jpg}\hfill
+\includegraphics[width=0.35\textwidth]{tests/evidence/tv1_f5_service_restart_20261229.png}
+\caption{Hình 7b. Kiểm chứng bổ sung trên tài khoản trẻ: bị từ chối 4/4 thao tác đọc thư mục \texttt{private}, ghi vào \texttt{Program Files}, lệnh \texttt{sc stop} và tắt tác vụ (trái); tác vụ mở khóa tự bật lại service đã dừng (phải)}
+\end{figure}
+
 \mucnho{Đánh giá}
 
 \textbf{(7) Chặn một phần:} tắt bằng tay không vượt được, nhưng một chương trình tắt khay liên tục vẫn có thể làm service dừng. \textbf{(8) Chưa thử.} \textbf{(9) Chặn được} khi trẻ không biết mật khẩu của tài khoản khác.
@@ -401,7 +408,7 @@ Kỹ thuật & Biện pháp \\
 \endhead
 \bottomrule
 \endlastfoot
-(7) Tắt tiến trình bằng Task Manager & Service chạy quyền LocalSystem, SCM tự bật lại khi bị tắt đột ngột. Mất khay thì service mở lại khay trong phiên của trẻ; quá 15 giây không mở lại được thì service dừng có chủ ý, để không bao giờ giám sát mà trẻ không thấy biểu tượng. Windows được đặt lịch bật lại service khi trẻ đăng nhập, mở khóa hoặc quay lại phiên (đã kiểm tra tác vụ được tạo, \textbf{chưa thử} tình huống mở khóa thật) \\
+(7) Tắt tiến trình bằng Task Manager & Service chạy quyền LocalSystem, SCM tự bật lại khi bị tắt đột ngột. Mất khay thì service mở lại khay trong phiên của trẻ; quá 15 giây không mở lại được thì service dừng có chủ ý, để không bao giờ giám sát mà trẻ không thấy biểu tượng. Windows được đặt lịch bật lại service khi trẻ đăng nhập, mở khóa hoặc quay lại phiên (đã kiểm chứng trên Windows 11: khi service bị dừng rồi tài khoản trẻ mở khóa quay lại phiên, tác vụ lập lịch tự bật lại service và tiếp tục đếm thời gian bình thường) \\
 (8) Safe Mode / khởi động từ USB & Phần mềm không ngăn được ở tầng BIOS; khuyên phụ huynh đặt mật khẩu BIOS, tắt khởi động USB \\
 (9) Dùng tài khoản Windows khác & Trẻ dùng tài khoản Standard User; phụ huynh giữ mật khẩu các tài khoản còn lại \\
 \end{longtable}

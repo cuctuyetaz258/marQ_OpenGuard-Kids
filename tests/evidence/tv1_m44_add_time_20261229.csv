@@ -1,0 +1,3 @@
+sample,server_issued_utc_plus_7,audit_utc_plus_7,agent_override_utc_plus_7,bonus_sec,ack_seen,issued_to_override_ms,child_session,click_to_display_ms
+1,2026-12-29T14:01:41.001215,2026-12-29T14:01:41.002910,2026-12-29T14:01:41.466001,900,1,464.786,disconnected,
+2,2026-12-29T14:02:02.092935,2026-12-29T14:02:02.093302,2026-12-29T14:02:02.485999,900,1,393.064,disconnected,

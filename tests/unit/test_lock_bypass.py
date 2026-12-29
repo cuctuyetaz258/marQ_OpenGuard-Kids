@@ -76,6 +76,7 @@ def test_tray_reports_the_lock_once(monkeypatch, tmp_path):
 
     monkeypatch.setattr(tray, "Client", lambda *_a, **_k: Conn())
     monkeypatch.setattr(tray, "_lock_workstation", lambda: True)
+    monkeypatch.setattr(tray.PhoneCallGuard, "defer_lock", lambda *_args: False)
     bridge = tray.IPCBridge(key_path=key)
     bridge.stop_event.wait = lambda _t: len(sent) == 3 and bridge.stop_event.set()
     bridge._loop()

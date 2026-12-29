@@ -14,7 +14,6 @@ import threading
 import time
 import tkinter as tk
 import uuid
-from multiprocessing.connection import Client
 from pathlib import Path
 from tkinter import messagebox
 from typing import Callable
@@ -25,7 +24,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from agent.audit_text import answers, describe, number, reason_line, who
-from agent.emergency import EMERGENCY_NUMBERS_INFO
+from agent.desktop_ipc import connect as Client
+from agent.emergency import EMERGENCY_NUMBERS_INFO, PhoneCallGuard
 
 BG = "#f2f6f4"
 CARD = "#ffffff"
@@ -55,8 +55,9 @@ def _get_idle_seconds() -> float:
         lii = LASTINPUTINFO()
         lii.cbSize = ctypes.sizeof(LASTINPUTINFO)
         if ctypes.windll.user32.GetLastInputInfo(ctypes.byref(lii)):
-            millis = ctypes.windll.kernel32.GetTickCount() - lii.dwTime
-            return max(0.0, millis / 1000.0)
+            # Hai mốc đều là DWORD, kể cả khi GetTickCount đã quay về 0.
+            millis = (ctypes.windll.kernel32.GetTickCount() - lii.dwTime) & 0xFFFFFFFF
+            return millis / 1000.0
     except Exception:
         pass
     return 0.0
@@ -159,14 +160,17 @@ class IPCBridge:
         self._warnings: list[int] = []
         self._last_reason = ""
         self._lock_applied = False  # đã khóa máy, cần báo lại để service ghi sự kiện "locked"
+        self._calls = PhoneCallGuard()
         self.stop_event = threading.Event()
         self._thread = threading.Thread(target=self._loop, daemon=True)
 
     def start(self) -> None:
+        self._calls.start()
         self._thread.start()
 
     def stop(self) -> None:
         self.stop_event.set()
+        self._calls.stop()
 
     def enqueue_request(self, req_type: str, subject: str = "") -> str:
         """Đưa yêu cầu ('more_time' hoặc 'wrong_block' kèm mục bị chặn) vào hàng đợi gửi service."""
@@ -200,6 +204,8 @@ class IPCBridge:
         view["notices"] = notices
         view["warnings"] = warnings
         view["queued"] = status.get("queued") or []
+        view["last_block"] = status.get("last_block") or ""
+        view["block_detail"] = status.get("block_detail") or {}
         return view
 
     def _read_authkey(self) -> bytes:
@@ -227,9 +233,17 @@ class IPCBridge:
                     reply = json.loads(conn.recv_bytes(MAX_REPLY).decode("utf-8"))
 
                 if isinstance(reply, dict):
+                    self._lock_applied = False
+                    if reply.get("lock"):
+                        if self._calls.defer_lock(packet["app"], time.monotonic()):
+                            reply["reason"] = "Máy sẽ chờ em gọi điện xong rồi mới khóa."
+                            reply["author"] = "OpenGuard Kids"
+                        else:
+                            self._lock_applied = _lock_workstation()
+                    else:
+                        self._calls.clear_if_idle()
                     self._receive(reply)
                     self.connected = True
-                    self._lock_applied = bool(reply.get("lock")) and _lock_workstation()
             except Exception:
                 self.connected = False
                 # Nếu gửi request thất bại, đưa lại vào hàng đợi để không mất yêu cầu
@@ -432,7 +446,7 @@ class ChildTrayUI:
         tabs = tk.Frame(self.root, bg=BG)
         tabs.pack(fill="x", padx=16, pady=(6, 0))
         self.tab_buttons = {}
-        for column, name in enumerate(("rules", "today")):
+        for column, name in enumerate(("rules", "today", "week")):
             tabs.columnconfigure(column, weight=1, uniform="tab")
             b = tk.Button(tabs, relief="flat", bd=0, pady=7, command=lambda n=name: self.select_tab(n))
             b.grid(row=0, column=column, sticky="ew", padx=(0, 4) if column == 0 else (4, 0))
@@ -469,7 +483,7 @@ class ChildTrayUI:
         self.canvas.yview_moveto(0)
 
     def _paint_tabs(self, news: int):
-        labels = {"today": "Hôm nay em đã dùng gì?", "rules": "Quy tắc và yêu cầu"}
+        labels = {"today": "Hôm nay", "week": "7 ngày qua", "rules": "Quy tắc và yêu cầu"}
         for name, b in self.tab_buttons.items():
             active = name == self.tab
             b.configure(
@@ -600,6 +614,8 @@ class ChildTrayUI:
             "✓ Tên ứng dụng và thời gian em sử dụng mỗi ngày.",
             "✓ Tên miền trang web (chỉ tên trang, không lưu đường dẫn đầy đủ).",
             "✓ Số lần chặn và lý do phụ huynh đặt quy tắc.",
+            "✓ Trước khi khóa, máy kiểm tra Phone Link có dùng âm thanh.",
+            "✗ KHÔNG ghi âm hay lưu số điện thoại.",
             "✗ KHÔNG chụp ảnh màn hình.",
             "✗ KHÔNG ghi lại phím bấm hay mật khẩu.",
             "✗ KHÔNG đọc tin nhắn riêng tư của em.",
@@ -642,10 +658,10 @@ class ChildTrayUI:
 
     def _draw_bar_chart(
         self, title: str, data: list[tuple[str, float]], unit: str, color: str,
-        limit: int = 5, empty: str = "Hôm nay chưa có dữ liệu.",
+        limit: int = 10, empty: str = "Chưa có dữ liệu trong khoảng thời gian này.",
     ):
         card = self._card(title)
-        if not any(v for _, v in data):
+        if not data:
             self._line(card, empty)
             return
 
@@ -695,6 +711,8 @@ class ChildTrayUI:
         remaining = view.get("remaining")
         if view.get("connected_service") is False:
             self.time_text.set("Đang chờ kết nối dịch vụ OpenGuard Kids...")
+        elif view.get("grace"):
+            self.time_text.set(f"Em còn {view['grace']} giây để lưu bài trước khi máy khóa.")
         elif remaining is not None:
             mins, secs = divmod(int(remaining), 60)
             hours = f"{mins // 60} giờ " if mins >= 60 else ""
@@ -717,37 +735,51 @@ class ChildTrayUI:
             self._audit_seen = newest
         self._paint_tabs(news=sum(a.get("id", 0) > (self._audit_seen or 0) for a in audit) if self._audit_seen is not None else 0)
 
-        content = [self.tab, daily] if self.tab == "today" else [self.tab, requests, audit]
+        detail = view.get("block_detail") or {}
+        period = weekly if self.tab == "week" else daily
+        content = [self.tab, requests, audit, detail] if self.tab == "rules" else [self.tab, period]
         if content != self._drawn:
             self._drawn = content
             position = self.canvas.yview()[0]
             for w in self.body.winfo_children():
                 w.destroy()
-            self._draw_today(daily) if self.tab == "today" else self._draw_rules(requests, audit)
+            if self.tab == "rules":
+                self._draw_rules(requests, audit, detail)
+            else:
+                self._draw_report(period)
             self.root.update_idletasks()
             self.canvas.yview_moveto(position)
 
         self._handle_notifications(view)
 
-    def _draw_today(self, daily: dict):
-        # Biểu đồ cùng nguồn dữ liệu với dashboard phụ huynh (NT5)
-        apps = [(a.get("subject") or "Không rõ", round(a.get("seconds", 0) / 60, 1)) for a in daily.get("apps", [])]
-        domains = [(d.get("subject") or "Không rõ", float(d.get("count", 0))) for d in daily.get("domains", [])]
-        days = [
-            ("/".join(str(int(x)) for x in reversed(d["date"].split("-")[1:])), round(d["seconds"] / 60, 1))
-            for d in daily.get("usage_by_day", [])
-        ]
-        self._draw_bar_chart("Ứng dụng em dùng hôm nay", apps, "phút", GREEN)
-        self._draw_bar_chart("Trang web em truy cập nhiều nhất", domains, "lượt", AMBER)
-        self._draw_bar_chart(
-            "Thời gian dùng máy 7 ngày qua", days, "phút", GREEN, limit=7, empty="7 ngày qua chưa có dữ liệu."
-        )
+    def _draw_report(self, report: dict):
+        # Hai kỳ do server tổng hợp theo cùng múi giờ với dashboard phụ huynh.
+        period = "7 ngày qua" if self.tab == "week" else "hôm nay"
+        apps = [(a["subject"], round(a["seconds"] / 60, 1)) for a in report.get("apps", [])]
+        domains = [(d["subject"], d["count"]) for d in report.get("domains", [])]
+        self._draw_bar_chart(f"Ứng dụng em dùng {period}", apps, "phút", GREEN)
+        self._draw_bar_chart(f"Trang web em truy cập {period}", domains, "lượt", AMBER)
+        for title, series, field, prefix in (
+            ("Thời gian dùng máy 7 ngày qua", "usage_by_day", "date", ""),
+            ("Thời gian dùng máy 4 tuần qua", "usage_by_week", "week_start", "Từ "),
+        ):
+            points = []
+            for item in report.get(series, []):
+                _, month, day = item[field].split("-")
+                points.append((f"{prefix}{day}/{month}", round(item["seconds"] / 60, 1)))
+            self._draw_bar_chart(title, points, "phút", GREEN)
 
-    def _draw_rules(self, requests: list, audit: list):
+    def _draw_rules(self, requests: list, audit: list, detail: dict):
+        if detail.get("reason"):
+            card = self._card("Lần chặn gần nhất")
+            self._line(card, detail.get("subject", ""), TEXT, bold=True)
+            self._line(card, detail["reason"])
+            self._line(card, f"Người đặt quy tắc: {who(detail.get('author'))}")
+
         card = self._card("Yêu cầu của em")
         if not requests:
             self._line(card, "Em chưa gửi yêu cầu nào.")
-        for result, reason in answers(requests)[:3]:
+        for result, reason in answers(requests):
             self._line(card, result, TEXT, bold=True)
             if reason:
                 self._line(card, "   " + reason)
@@ -755,18 +787,20 @@ class ChildTrayUI:
         card = self._card("Quy tắc của em thay đổi thế nào?")
         if not audit:
             self._line(card, "Chưa có thay đổi nào.")
-        for entry in audit[:5]:
+        for entry in audit:
             title, lines = describe(entry)
             self._line(card, title, TEXT, bold=True)
             for line in lines:
                 self._line(card, "   " + line)
 
     def run(self):
-        threading.Thread(target=self._metronome, daemon=True).start()
+        metronome = threading.Thread(target=self._metronome, daemon=True)
+        metronome.start()
         try:
             self.root.mainloop()
         finally:
             self._closed.set()
+            metronome.join(timeout=1.5)
 
 
 def main():

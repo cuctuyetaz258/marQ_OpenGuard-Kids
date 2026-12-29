@@ -1,0 +1,8 @@
+../python/Lib
+../python/DLLs
+../python
+.
+Lib/site-packages
+Lib/site-packages/win32
+Lib/site-packages/win32/lib
+../agent

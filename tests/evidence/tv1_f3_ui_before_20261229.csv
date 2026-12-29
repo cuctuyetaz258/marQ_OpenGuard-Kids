@@ -1,0 +1,5 @@
+time_local,stage,agent,device,online,wss,generation,used,events,requests,ack,erases,local_generation,local_used,queue,policy
+2026-12-29T14:20:20.601+07:00,ready,A,d9cd34fb,True,True,0,720.0,2,1,,0,0,720,0,True
+2026-12-29T14:20:20.601+07:00,ready,B,1e1e828f,True,False,0,420.0,2,0,,0,0,420,1,True
+2026-12-29T14:22:20.839+07:00,poll,A,d9cd34fb,True,True,0,720.0,2,1,,0,0,720,0,True
+2026-12-29T14:22:20.839+07:00,poll,B,1e1e828f,False,False,0,420.0,2,0,,0,0,420,1,True

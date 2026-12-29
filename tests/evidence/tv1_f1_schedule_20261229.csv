@@ -1,0 +1,16 @@
+time_utc_plus_7,source,record_id,event,value_seconds
+2026-12-29T09:16:17.981,audit,,policy_v5_tuesday_0930_1000_blocked,
+2026-12-29T09:28:22.623,LocalSessionManager,30190,25_childlab_reconnect,
+2026-12-29T09:30:00.000,policy_v5,,blocked_slot_start,
+2026-12-29T09:30:01.515,Winlogon,18384,811_Sens_event_4,
+2026-12-29T09:30:02.975,events,,locked,
+2026-12-29T09:30:12.369,LocalSessionManager,30194,24_childlab_disconnect,
+2026-12-29T09:30:19.576,devices,,used_at_heartbeat,1528.5131853000858
+2026-12-29T09:30:43.861,devices,,used_at_heartbeat,1528.5131853000858
+2026-12-29T09:32:39.289,audit,,policy_v6_tuesday_0930_1000_restored,
+2026-12-29T09:33:11.204,devices,,used_at_heartbeat,1528.5131853000858
+2026-12-29T09:36:06.352,LocalSessionManager,30203,25_childlab_reconnect,
+2026-12-29T09:36:44.891,LocalSessionManager,30207,24_childlab_disconnect,
+2026-12-29T09:37:26.288,LocalSessionManager,30219,25_childlab_reconnect,
+2026-12-29T09:39:07.069,LocalSessionManager,30223,24_childlab_disconnect,
+2026-12-29T09:40:01.032,devices,,used_at_heartbeat,1663.7007545000852

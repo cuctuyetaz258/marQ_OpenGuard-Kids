@@ -149,6 +149,7 @@ def test_icon_is_pinned_unless_the_user_chose(monkeypatch, values, expected):
 
 def test_window_keeps_refreshing_when_the_windows_clock_moves_back(monkeypatch):
     """after() của Tk đứng 3 giờ khi đồng hồ lùi 3 giờ; cửa sổ và lời nhắc không được dựa vào nó."""
+    import gc
     import tray
 
     try:
@@ -169,7 +170,10 @@ def test_window_keeps_refreshing_when_the_windows_clock_moves_back(monkeypatch):
     stop.start()
     ui.run()
     stop.cancel()
+    stop.join()
     ui.root.destroy()
+    del ui
+    gc.collect()  # Hủy các biến của Tk trên chính luồng tạo ra chúng.
     assert len(seen) == 3
 
 

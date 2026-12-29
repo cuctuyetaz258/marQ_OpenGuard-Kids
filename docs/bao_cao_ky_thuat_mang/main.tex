@@ -48,4 +48,12 @@ TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\par}
 \input{sections/m5}       % M5. Khả năng chịu lỗi
 \input{sections/m6}       % M6. Đồng bộ thời gian
 
+\section{Kết luận}
+
+Các phép đo M1--M4 cho thấy DNS proxy cục bộ phù hợp với yêu cầu lọc theo tên miền trên máy Windows của trẻ. Trong bộ mẫu đã phân loại, proxy chặn đủ 50/50 miền cần chặn và cho phép cả 20 miền giáo dục. Trên bản đã cài đặt, truy vấn tới miền được phép có độ trễ trung vị 9,3 ms, tăng 4,1 ms so với khi tắt Agent. Khi truy cập trực tiếp bằng địa chỉ IP, bộ lọc DNS không có tên miền để xét. Việc ngắt VPN cũng có thể đưa cấu hình DNS về máy chủ của nhà mạng.
+
+M5 và M6 cho thấy Agent tiếp tục tính thời gian khi mất kết nối. Trong ba lần ngắt Wi-Fi, Agent kết nối lại sau 3,8--4,9 giây và máy chủ nhận đúng một bản của từng yêu cầu đã gửi khi ngoại tuyến. Ở mẫu gần một giờ nhất, đồng hồ tham chiếu ghi 3.603,9 giây và Agent ghi 3.600,2 giây. Sai số $-$3,7 giây tại mốc này nằm trong giới hạn 30 giây mỗi giờ của đề.
+
+Kết quả độ trễ cần được đọc theo thao tác đã đo. Với 30 lệnh mở khóa trên cùng máy, 95\% số mẫu có thời gian đến khi máy chủ nhận xác nhận từ Agent trong khoảng 2,54 giây trở xuống. Phép đo từ lúc phụ huynh bấm đến khi màn hình trẻ thay đổi vẫn cần thêm minh chứng. Trên cấu hình iPhone và Intel SST đã thử, Agent còn bỏ sót cuộc gọi nền qua Phone Link. Đây là giới hạn cần xử lý trước khi có thể bảo đảm máy tiếp tục hoạt động suốt cuộc gọi.
+
 \end{document}
